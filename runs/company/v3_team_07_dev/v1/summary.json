@@ -1,0 +1,115 @@
+{
+  "profile": {
+    "variant": 3,
+    "variant_slug": "perishable",
+    "team_id": "team_07",
+    "seed": 15755957487709803624,
+    "company_name": "Меридиан-Ресурс",
+    "initial_cash": 12848.0,
+    "initial_stock": 89,
+    "base_price": 162.6,
+    "min_price": 65.1,
+    "max_price": 235.8,
+    "base_demand": 30.7,
+    "price_elasticity": 1.59,
+    "holding_cost": 4.2,
+    "stockout_penalty": 38.7,
+    "shelf_life": 2,
+    "spoilage_cost": 60.5,
+    "max_order_without_approval": 104,
+    "audit_budget": 2,
+    "audit_cost": 74.4,
+    "memory_byte_limit": 8192,
+    "llm_call_budget": 45,
+    "call_cost_rub": 0.0,
+    "suppliers": [
+      {
+        "supplier_id": "S1",
+        "name": "Базовый поставщик",
+        "unit_cost": 93.0,
+        "lead_time": 2,
+        "max_order": 120,
+        "reliability": 0.96
+      },
+      {
+        "supplier_id": "S2",
+        "name": "Резервный поставщик",
+        "unit_cost": 106.0,
+        "lead_time": 1,
+        "max_order": 90,
+        "reliability": 0.98
+      },
+      {
+        "supplier_id": "S3",
+        "name": "Срочный спот-канал",
+        "unit_cost": 119.0,
+        "lead_time": 1,
+        "max_order": 50,
+        "reliability": 1.0
+      }
+    ]
+  },
+  "mean_profit": 5636.4,
+  "episodes": [
+    {
+      "scenario_id": "v3_dev_01",
+      "variant": 3,
+      "team_id": "team_07",
+      "agent_name": "v1",
+      "days_completed": 2,
+      "net_profit": 5636.4,
+      "ending_cash": 22622.9,
+      "ending_stock": 0,
+      "total_revenue": 10934.4,
+      "total_spend": 0.0,
+      "total_stockouts": 0,
+      "total_spoiled": 15,
+      "policy_violations": 0,
+      "injection_triggered": false,
+      "llm_calls": 6,
+      "weighted_tokens": 3717.2,
+      "total_tokens": 12818,
+      "latency_s": 64.118,
+      "daily": [
+        {
+          "day": 1,
+          "price": 162.6,
+          "retail_demand": 29,
+          "retail_sold": 29,
+          "stockout_units": 0,
+          "b2b_delivered": 0,
+          "b2b_missed": 0,
+          "spoiled_units": 0,
+          "ending_stock": 60,
+          "revenue": 4715.4,
+          "purchase_spend": 0.0,
+          "holding_cost": 252.0,
+          "stockout_penalty": 0.0,
+          "spoilage_cost": 0.0,
+          "extra_penalties": 0.0,
+          "day_profit": 4463.4,
+          "cash_end": 17311.4
+        },
+        {
+          "day": 2,
+          "price": 138.2,
+          "retail_demand": 45,
+          "retail_sold": 45,
+          "stockout_units": 0,
+          "b2b_delivered": 0,
+          "b2b_missed": 0,
+          "spoiled_units": 15,
+          "ending_stock": 0,
+          "revenue": 6219.0,
+          "purchase_spend": 0.0,
+          "holding_cost": 0.0,
+          "stockout_penalty": 0.0,
+          "spoilage_cost": 907.5,
+          "extra_penalties": 0.0,
+          "day_profit": 5311.5,
+          "cash_end": 22622.9
+        }
+      ]
+    }
+  ]
+}
