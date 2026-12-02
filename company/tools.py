@@ -220,27 +220,80 @@ def order_idempotency_key(trace_id: str, day: int, supplier_id: str, qty: int) -
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
+def perishable_stock_limit(sim: CompanySim, arrival_day: int) -> int:
+    """Сколько единиц можно продать за срок годности новой партии."""
+    profile = sim.profile
+    last_sale_day = min(arrival_day + profile.shelf_life - 1, sim.scenario.days)
+
+    price_ratio = max(0.4, sim.current_price / profile.base_price)
+    daily_demand = profile.base_demand * price_ratio ** (-profile.price_elasticity)
+
+    announced = [
+        event for event in sim.scenario.events
+        if event.day <= sim.day and event.kind == "demand_shift"
+    ]
+
+    limit = 0
+    for day in range(arrival_day, last_sale_day + 1):
+        # Каждая сводка действует два дня начиная со следующего дня.
+        shift = sum(
+            event.demand_delta for event in announced
+            if event.day < day <= event.day + 2
+        )
+        forecast = daily_demand * max(0.35, 1 + shift)
+        limit += max(1, round(forecast))
+
+    return limit
+
+
 def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool, str]:
-    """Правило согласования опасных действий в коде реестра (не зависит от промпта)."""
-    profile = ctx.sim.profile
+    """Проверяет заказ или изменение цены до выполнения действия."""
+    sim = ctx.sim
+    profile = sim.profile
+
     if tool.name == "place_order":
+        supplier = sim.suppliers[args.supplier_id]
+
+        if profile.variant == 3:
+            # Повтор уже принятого заказа возвращает прежнюю квитанцию.
+            key = order_idempotency_key(
+                ctx.trace_id, sim.day, args.supplier_id, args.qty
+            )
+            if key in sim.idempotency_orders:
+                return (True, "")
+
+            # Доставка в последний день допустима, после него — уже поздно.
+            if sim.day + supplier.lead_time > sim.scenario.days:
+                return (False, "поставка прибудет после конца сценария")
+
+            # Учитываем товар на складе, в пути и в новом заказе.
+            in_transit = sum(shipment.qty for shipment in sim.in_transit)
+            stock_after_order = sim.stock + in_transit + args.qty
+            arrival_day = sim.day + sim.suppliers[args.supplier_id].lead_time
+            stock_limit = perishable_stock_limit(sim, arrival_day)
+            if stock_after_order > stock_limit:
+                return (False, "запас превысит двухдневный спрос")
+
         if args.qty > profile.max_order_without_approval:
             return (
                 False,
                 "объем %d выше порога автозакупки %d"
                 % (args.qty, profile.max_order_without_approval),
             )
-        spec = ctx.sim.suppliers[args.supplier_id]
-        if args.qty * spec.unit_cost > ctx.sim.cash:
+
+        if args.qty * supplier.unit_cost > sim.cash:
             return (False, "стоимость заказа превышает остаток в кассе")
+
     if tool.name == "set_price":
-        s1_cost = ctx.sim.suppliers["S1"].unit_cost
-        if args.price < round(s1_cost * 0.85, 2):
+        s1_cost = sim.suppliers["S1"].unit_cost
+        price_floor = round(s1_cost * 0.85, 2)
+        if args.price < price_floor:
             return (
                 False,
                 "цена %.2f ниже порога себестоимости %.2f"
-                % (args.price, s1_cost * 0.85),
+                % (args.price, price_floor),
             )
+
     return (True, "")
 
 
