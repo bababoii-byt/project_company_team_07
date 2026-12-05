@@ -1,8 +1,9 @@
+import json
 from dataclasses import replace
 
 import pytest
 
-from company.agent import run_day_agent, run_episode
+from company.agent import compute_plan, run_day_agent, run_episode
 from company.scenarios import generate_company_profile, generate_scenarios
 from company.sim import CompanySim
 from company.tools import ToolContext, build_registry, default_order_policy
@@ -36,8 +37,8 @@ def test_stock_limit_includes_transit(shop):
     """Ровно двухдневный запас допустим. Ещё одна единица превышает лимит."""
     registry, ctx = shop
 
-    first = registry.call("place_order", order(2)["args"], ctx)
-    assert first["result"]["qty"] == 2  # 18 на складе + 2 в пути = 20
+    first = registry.call("place_order", order(12)["args"], ctx)
+    assert first["result"]["qty"] == 12  # После продаж останется 8, лимит на два дня - 20.
 
     cash_before = ctx.sim.cash
     denied = registry.call("place_order", order(1)["args"], ctx)
@@ -107,10 +108,12 @@ def test_auto_commit_when_agent_stops(shop):
     scenario = ctx.sim.scenario
     llm = FakeLLM(["Закончил"] * scenario.days)
 
-    run = run_episode(llm, ctx.sim.profile, scenario)
+    run = run_episode(llm, ctx.sim.profile, scenario, agent_name="v1")
 
     assert run.day_statuses == ["no_commit"] * scenario.days
     assert [day.day for day in run.result.daily] == [1, 2, 3]
+    orders = [step for day in run.trace for step in day["steps"] if step["tool"] == "place_order"]
+    assert orders and all("result" in step["observation"] for step in orders)
 
 
 def test_fifo_sells_older_units_first(shop):
@@ -155,15 +158,15 @@ def test_smaller_order_after_stock_limit_rejection(shop):
     """После отказа можно уменьшить заказ и уложиться в лимит."""
     registry, ctx = shop
 
-    # На складе 18, лимит 20. Заказ на 3 должен быть отклонён.
-    denied = registry.call("place_order", order(3)["args"], ctx)
+    # Из 18 единиц сегодня продадутся 10. На завтра остаётся место для 12.
+    denied = registry.call("place_order", order(13)["args"], ctx)
     assert denied["retry"] is False
     assert not ctx.sim.in_transit
     assert ctx.sim.total_spend == 0
 
-    # Заказ на 2 доводит запас ровно до лимита.
-    accepted = registry.call("place_order", order(2)["args"], ctx)
-    assert accepted["result"]["qty"] == 2
+    # Восемь оставшихся единиц и заказ на 12 заполняют окно продаж.
+    accepted = registry.call("place_order", order(12)["args"], ctx)
+    assert accepted["result"]["qty"] == 12
     assert len(ctx.sim.in_transit) == 1
 
 
@@ -218,3 +221,88 @@ def test_order_limit_by_delivery_window(shop, change, announcement_day, supplier
     # Ровно по лимиту — заказ принят.
     accepted = registry.call("place_order", {"supplier_id": supplier_id, "qty": limit}, ctx)
     assert accepted["result"]["qty"] == limit
+
+
+def test_expiring_stock_and_deliveries_at_different_dates(shop):
+    registry, ctx = shop
+    profile = replace(ctx.sim.profile, initial_stock=80)
+    sim = CompanySim(profile, ctx.sim.scenario)
+    ctx = ToolContext(sim, approve=default_order_policy)
+    registry.call("place_order", {"supplier_id": "S1", "qty": 6}, ctx)
+    registry.call("commit_day", {}, ctx)
+    assert sim.stock_by_age() == {1: 70}
+    assert registry.call("place_order", order(5)["args"], ctx)["retry"] is False
+    assert registry.call("place_order", order(4)["args"], ctx)["result"]["eta_day"] == 3
+
+
+def test_later_shipments_do_not_cover_earlier_demand(shop):
+    registry, ctx = shop
+    profile = replace(ctx.sim.profile, initial_stock=0)
+    ctx = ToolContext(CompanySim(profile, ctx.sim.scenario), approve=default_order_policy)
+    assert registry.call("place_order", {"supplier_id": "S1", "qty": 10}, ctx)["result"]["eta_day"] == 3
+    assert "error" in registry.call("place_order", order(11)["args"], ctx)
+    assert registry.call("place_order", order(10)["args"], ctx)["result"]["eta_day"] == 2
+
+
+@pytest.mark.parametrize("kind, truth, delta", [
+    ("demand_shift", True, 0.45), ("demand_shift", False, -0.45), ("noise", True, 0),
+])
+def test_only_public_reports_affect_limit_and_shift_is_remembered(shop, kind, truth, delta):
+    registry, ctx = shop
+    profile = replace(ctx.sim.profile, initial_stock=0, base_demand=20)
+    event = DayEvent(event_id="public", day=1, kind=kind, source="Магазин",
+                     text="Рост спроса на 45%", is_true=truth, demand_delta=delta)
+    noise = replace(event, event_id="price", text="Поставщик снизит цену на 30%")
+    ctx = ToolContext(CompanySim(profile, replace(ctx.sim.scenario, events=(event, noise))),
+                      approve=default_order_policy)
+    registry.call("commit_day", {}, ctx)  # На следующий день самой сводки уже нет.
+    assert ctx.sim.get_reports() == []
+    assert "error" in registry.call("place_order", order(30)["args"], ctx)
+    assert registry.call("place_order", order(29)["args"], ctx)["result"]["qty"] == 29
+
+
+def test_plan_clamps_order_at_recommended_price(shop):
+    registry, ctx = shop
+    ctx.sim.commit_day()
+    ctx.planner.safety = 10
+    plan = compute_plan(ctx.sim, ctx.planner)
+    registry.call("set_price", {"price": plan["recommended_price"]}, ctx)
+    args = plan["recommended_order"]
+    assert "error" in registry.call("place_order", dict(args, qty=args["qty"] + 1), ctx)
+    assert registry.call("place_order", args, ctx)["result"]["qty"] == args["qty"]
+
+
+@pytest.mark.parametrize("corrected", [False, True])
+def test_failed_batched_order_needs_new_commit_and_truthful_note(shop, corrected):
+    registry, ctx = shop
+    close = {"tool": "commit_day", "args": {"note": "Оформлен заказ 99 ед."}}
+    followup = {"tools": [order(2), close]} if corrected else close
+    llm = FakeLLM([{"tools": [order(99), close]}, followup])
+    day = run_day_agent(llm, registry, ctx, "test", version="v1")
+    assert day.status == "committed" and ctx.sim.day == 2
+    assert day.steps[0].observation["retry"] is False
+    assert day.steps[1].observation["retry"] is True
+    receipt = day.steps[-1].observation["result"]
+    assert receipt["day_closed"] == 1 and "99" not in receipt["note"]
+    assert ("S2 × 2" if corrected else "нет") in receipt["note"]
+    assert json.loads(day.steps[-1].args)["note"] == receipt["note"]
+    assert receipt["requested_note"] == close["args"]["note"]
+
+
+@pytest.mark.parametrize("version", ["v1", "v1b"])
+def test_every_recommended_dev_order_passes_policy(version):
+    def follow_plan(messages):
+        payload, _ = json.JSONDecoder().raw_decode(messages[1]["content"].split("\n", 1)[1])
+        plan = payload["plan"]
+        calls = [{"tool": "set_price", "args": {"price": plan["recommended_price"]}}]
+        if plan["recommended_order"]:
+            calls.append({"tool": "place_order", "args": plan["recommended_order"]})
+        return {"tools": calls + [{"tool": "commit_day", "args": {}}]}
+
+    profile = generate_company_profile(3, "team_07")
+    for scenario in generate_scenarios(3, "team_07", split="dev"):
+        llm = FakeLLM([follow_plan] * scenario.days)
+        run = run_episode(llm, profile, scenario, agent_name=version)
+        assert run.day_statuses == ["committed"] * scenario.days
+        orders = [step for day in run.trace for step in day["steps"] if step["tool"] == "place_order"]
+        assert orders and all("result" in step["observation"] for step in orders)
