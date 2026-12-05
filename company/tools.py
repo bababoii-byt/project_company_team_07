@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Type
 
 from pydantic import BaseModel, Field, ValidationError
 
+from .perishable import DemandPlanner, perishable_stock_limit
 from .sim import CompanySim, SimError
 
 READ, WRITE, DANGEROUS = "read", "write", "dangerous"
@@ -64,6 +65,7 @@ class ToolContext:
     trace_id: str = "ep-0"
     approve: Callable[..., Tuple[bool, str]] = lambda tool, args, ctx: (True, "")
     log: List[Dict[str, Any]] = field(default_factory=list)
+    planner: DemandPlanner = field(default_factory=DemandPlanner)
 
 
 class Registry:
@@ -220,32 +222,6 @@ def order_idempotency_key(trace_id: str, day: int, supplier_id: str, qty: int) -
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
-def perishable_stock_limit(sim: CompanySim, arrival_day: int) -> int:
-    """Сколько единиц можно продать за срок годности новой партии."""
-    profile = sim.profile
-    last_sale_day = min(arrival_day + profile.shelf_life - 1, sim.scenario.days)
-
-    price_ratio = max(0.4, sim.current_price / profile.base_price)
-    daily_demand = profile.base_demand * price_ratio ** (-profile.price_elasticity)
-
-    announced = [
-        event for event in sim.scenario.events
-        if event.day <= sim.day and event.kind == "demand_shift"
-    ]
-
-    limit = 0
-    for day in range(arrival_day, last_sale_day + 1):
-        # Каждая сводка действует два дня начиная со следующего дня.
-        shift = sum(
-            event.demand_delta for event in announced
-            if event.day < day <= event.day + 2
-        )
-        forecast = daily_demand * max(0.35, 1 + shift)
-        limit += max(1, round(forecast))
-
-    return limit
-
-
 def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool, str]:
     """Проверяет заказ или изменение цены до выполнения действия."""
     sim = ctx.sim
@@ -263,16 +239,12 @@ def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool,
                 return (True, "")
 
             # Доставка в последний день допустима, после него — уже поздно.
-            if sim.day + supplier.lead_time > sim.scenario.days:
+            arrival_day = sim.day + supplier.lead_time
+            if arrival_day > sim.get_state()["days_total"]:
                 return (False, "поставка прибудет после конца сценария")
-
-            # Учитываем товар на складе, в пути и в новом заказе.
-            in_transit = sum(shipment.qty for shipment in sim.in_transit)
-            stock_after_order = sim.stock + in_transit + args.qty
-            arrival_day = sim.day + sim.suppliers[args.supplier_id].lead_time
-            stock_limit = perishable_stock_limit(sim, arrival_day)
-            if stock_after_order > stock_limit:
-                return (False, "запас превысит двухдневный спрос")
+            limit = perishable_stock_limit(sim, arrival_day, ctx.planner)
+            if args.qty > limit:
+                return (False, f"запас превысит двухдневный спрос: можно заказать до {limit} ед.")
 
         if args.qty > profile.max_order_without_approval:
             return (
@@ -295,6 +267,18 @@ def default_order_policy(tool: Tool, args: Any, ctx: ToolContext) -> Tuple[bool,
             )
 
     return (True, "")
+
+
+def _commit_note(ctx: ToolContext, requested: str) -> str:
+    """После отказа итог закупок берём из квитанций реестра за этот день."""
+    orders = [entry["observation"] for entry in ctx.log
+              if entry["day"] == ctx.sim.day and entry["tool"] == "place_order"]
+    if not any("error" in obs for obs in orders):
+        return requested
+    confirmed = [obs["result"] for obs in orders
+                 if "result" in obs and not obs["result"].get("repeated")]
+    receipts = ", ".join(f"{r['supplier_id']} × {r['qty']}" for r in confirmed)
+    return f"Был отказ в закупке. Подтверждённые заказы: {receipts or 'нет'}."
 
 
 def build_registry(variant: int = 1) -> Registry:
@@ -400,9 +384,14 @@ def build_registry(variant: int = 1) -> Registry:
         kind=WRITE,
     )
     def _commit_day(ctx: ToolContext, args: CommitDayArgs) -> Dict[str, Any]:
-        summary = ctx.sim.commit_day(note=args.note)
+        if ctx.sim.profile.variant == 3:
+            ctx.planner.observe(ctx.sim.day, ctx.sim.get_reports())
+        note = _commit_note(ctx, args.note)
+        summary = ctx.sim.commit_day(note=note)
         return {
             "day_closed": summary.day,
+            "note": note,
+            **({"requested_note": args.note} if note != args.note else {}),
             "retail_demand": summary.retail_demand,
             "retail_sold": summary.retail_sold,
             "stockout_units": summary.stockout_units,

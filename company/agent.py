@@ -16,14 +16,17 @@ from __future__ import annotations
 import json
 import math
 import os
-import re
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
 from desk.llm import Usage, tool_result
 
+from .perishable import (
+    DemandPlanner, ORDER_SAFETY_B, PRICE_STEPS_B, demand_at_price, parse_demand_hint,
+    perishable_stock_limit,
+)
 from .scenarios import VARIANTS, CompanyProfile, Scenario
 from .sim import CompanySim, EpisodeResult
 from .tools import Registry, ToolContext, build_registry, default_order_policy
@@ -38,15 +41,6 @@ def _dbg(msg: str) -> None:
     """Отладочный вывод в stderr с временем; включается COMPANY_DEBUG=1."""
     if DEBUG:
         print("[%s] %s" % (time.strftime("%H:%M:%S"), msg), file=sys.stderr, flush=True)
-
-
-# Запас по прогнозу спроса на завтра при заказе у S2.
-ORDER_SAFETY = 1.05
-# Шаги отклонения цены от базовой, которые перебирает планировщик.
-PRICE_STEPS = (-0.20, -0.15, -0.10, -0.05, 0.0, 0.05, 0.10)
-# v1b: глубокая уценка партий, которые сгорят вечером (скидка дешевле списания), и запас 15%.
-PRICE_STEPS_B = (-0.45, -0.40, -0.30, -0.25) + PRICE_STEPS
-ORDER_SAFETY_B = 1.15
 
 
 def build_system_prompt(profile: CompanyProfile, version: str = "v0") -> str:
@@ -139,55 +133,6 @@ def build_system_prompt_v1(profile: CompanyProfile) -> str:
 # Расчёты вне диалога (v1)
 # ---------------------------------------------------------------------------
 
-_NEG_WORDS = re.compile(r"сниз|просяд|паден|упад|сократ|провал")
-_POS_WORDS = re.compile(r"рост|вырас|всплеск|повыс|увелич")
-
-
-def parse_demand_hint(text: str) -> float:
-    """Достаёт из текста сводки сдвиг спроса в долях (-0.45, +0.45); 0.0 если не нашёл."""
-    low = text.lower()
-    m = re.search(r"(\d{1,3})\s*%", low)
-    if not m:
-        return 0.0
-    pct = min(int(m.group(1)), 60) / 100.0
-    if _NEG_WORDS.search(low):
-        return -pct
-    if _POS_WORDS.search(low):
-        return pct
-    return 0.0
-
-
-@dataclass
-class DemandPlanner:
-    """Память планировщика между днями: активные сдвиги спроса из сводок."""
-
-    shifts: List[Tuple[int, int, float]] = field(default_factory=list)
-    seen: Set[str] = field(default_factory=set)
-    safety: float = ORDER_SAFETY
-    price_steps: Tuple[float, ...] = PRICE_STEPS
-
-    def observe(self, day: int, reports: List[Dict[str, Any]]) -> None:
-        """Сводка дня D о сдвиге действует на дни D+1 и D+2 (как в симуляторе)."""
-        for rep in reports:
-            eid = str(rep.get("event_id", ""))
-            if not eid or eid in self.seen:
-                continue
-            self.seen.add(eid)
-            delta = parse_demand_hint(str(rep.get("text", "")))
-            if abs(delta) > 1e-9:
-                self.shifts.append((day + 1, day + 2, delta))
-
-    def shift_on(self, day: int) -> float:
-        return sum(d for a, b, d in self.shifts if a <= day <= b)
-
-
-def _demand(profile: CompanyProfile, nominal: float, shift: float, price: float) -> float:
-    """Прогноз розничного спроса: та же формула, что в CompanySim.commit_day."""
-    ratio = price / profile.base_price
-    mult = math.pow(max(0.4, ratio), -profile.price_elasticity)
-    return nominal * max(0.35, 1.0 + shift) * mult
-
-
 def _nominal_demand(sim: CompanySim, planner: DemandPlanner) -> float:
     """Спрос при базовой цене и без сдвигов: смесь профиля и вчерашнего наблюдения."""
     p = sim.profile
@@ -209,6 +154,7 @@ def compute_plan(sim: CompanySim, planner: DemandPlanner) -> Optional[Dict[str, 
     day, total = sim.day, sim.scenario.days
     s1, s2 = sim.suppliers["S1"], sim.suppliers["S2"]
 
+    planner.observe(day, sim.get_reports())
     by_age = sim.stock_by_age()
     a_old = sum(q for age, q in by_age.items() if age >= 1)  # сгорят сегодня вечером
     a_new = by_age.get(0, 0)  # доживут до завтра
@@ -217,11 +163,11 @@ def compute_plan(sim: CompanySim, planner: DemandPlanner) -> Optional[Dict[str, 
     nominal = _nominal_demand(sim, planner)
     shift_today = planner.shift_on(day)
     shift_tomorrow = planner.shift_on(day + 1)
-    d1 = _demand(prof, nominal, shift_tomorrow, prof.base_price)  # завтра по базовой цене
+    d1 = demand_at_price(prof, nominal, shift_tomorrow, prof.base_price)  # завтра по базовой цене
     last_day = day >= total
 
     def evaluate(price: float) -> Dict[str, float]:
-        d0 = _demand(prof, nominal, shift_today, price)
+        d0 = demand_at_price(prof, nominal, shift_today, price)
         sold_old = min(a_old, d0)
         sold_new = min(a_new, d0 - sold_old)
         leftover = a_new - sold_new
@@ -275,6 +221,7 @@ def compute_plan(sim: CompanySim, planner: DemandPlanner) -> Optional[Dict[str, 
         qty = max(0, int(math.ceil(need - supply)))
         qty = min(
             qty,
+            perishable_stock_limit(sim, day + s2.lead_time, planner, price=rec_price),
             s2.max_order,
             prof.max_order_without_approval,
             int(sim.cash // s2.unit_cost),
@@ -293,8 +240,8 @@ def compute_plan(sim: CompanySim, planner: DemandPlanner) -> Optional[Dict[str, 
         "arrivals_tomorrow": arrivals_tomorrow,
         "demand_forecast": {
             "today_at_current_price": r(now["demand"]),
-            "today_at_minus10pct": r(_demand(prof, nominal, shift_today, prof.base_price * 0.90)),
-            "today_at_minus15pct": r(_demand(prof, nominal, shift_today, prof.base_price * 0.85)),
+            "today_at_minus10pct": r(demand_at_price(prof, nominal, shift_today, prof.base_price * 0.90)),
+            "today_at_minus15pct": r(demand_at_price(prof, nominal, shift_today, prof.base_price * 0.85)),
             "tomorrow_at_base_price": r(d1),
         },
         "if_keep_price": {
@@ -313,7 +260,6 @@ def _day_prompt_v1(sim: CompanySim, planner: DemandPlanner) -> str:
     """Сообщение дня для v1: только компактное состояние, сводки и готовый план."""
     state = sim.get_state()
     reports = sim.get_reports()
-    planner.observe(sim.day, reports)
     plan = compute_plan(sim, planner)
     payload: Dict[str, Any] = {
         "day": state["day"],
@@ -399,10 +345,13 @@ def run_day_agent(
     day_num = ctx.sim.day
     use_v1 = version == "v1"
     if use_v1:
-        planner = planner or DemandPlanner()
+        planner = planner or ctx.planner
+        ctx.planner = planner
         first_user = _day_prompt_v1(ctx.sim, planner)
         tool_schemas = [s for s in registry.schemas() if s["name"] not in HIDDEN_TOOLS_V1]
     else:
+        if ctx.sim.profile.variant == 3:
+            ctx.planner.observe(day_num, ctx.sim.get_reports())
         first_user = _day_prompt(ctx.sim)
         tool_schemas = registry.schemas()
     messages: List[Dict[str, Any]] = [
@@ -432,6 +381,7 @@ def run_day_agent(
             return DayAgentOutcome(day_num, "limit_tokens", steps, usage, last_text)
         messages.append(reply.as_message())
         results = []
+        order_failed_in_batch = False
         for call in reply.tool_calls:
             signature = call.name + "|" + call.arguments
             seen[signature] = seen.get(signature, 0) + 1
@@ -439,10 +389,19 @@ def run_day_agent(
                 return DayAgentOutcome(
                     day_num, "limit_repeats", steps, usage, last_text
                 )
-            obs = registry.call(call.name, call.input, ctx)
-            steps.append(
-                TraceStep(day_num, len(steps) + 1, call.name, call.arguments, obs)
-            )
+            if call.name == "commit_day" and order_failed_in_batch:
+                obs = {
+                    "error": "Заказ отклонён. Проверь квитанцию перед закрытием дня.",
+                    "retry": True,
+                }
+            else:
+                obs = registry.call(call.name, call.input, ctx)
+            if call.name == "place_order" and "error" in obs:
+                order_failed_in_batch = True
+            trace_args = call.arguments
+            if call.name == "commit_day" and "requested_note" in obs.get("result", {}):
+                trace_args = json.dumps({"note": obs["result"]["note"]}, ensure_ascii=False)
+            steps.append(TraceStep(day_num, len(steps) + 1, call.name, trace_args, obs))
             results.append(tool_result(call, obs, is_error="error" in obs))
             if call.name == "commit_day" and "result" in obs:
                 committed = True
@@ -458,7 +417,7 @@ def run_day_agent(
 
 
 def apply_plan_fallback(
-    registry: Registry, ctx: ToolContext, planner: DemandPlanner
+    registry: Registry, ctx: ToolContext, planner: DemandPlanner, *, step_offset: int = 0
 ) -> List[TraceStep]:
     """Автопилот v1: применяет план кодом через реестр (с проверкой политики), если модель не закрыла день."""
     sim = ctx.sim
@@ -470,13 +429,13 @@ def apply_plan_fallback(
     if abs(plan["recommended_price"] - plan["current_price"]) > 0.009:
         args = {"price": plan["recommended_price"]}
         obs = registry.call("set_price", args, ctx)
-        out.append(TraceStep(day, len(out) + 1, "set_price", json.dumps(args), obs))
+        out.append(TraceStep(day, step_offset + len(out) + 1, "set_price", json.dumps(args), obs))
         plan = compute_plan(sim, planner) or plan
     order = plan["recommended_order"]
     if order:
         args = {"supplier_id": order["supplier_id"], "qty": order["qty"], "reason": "autopilot"}
         obs = registry.call("place_order", args, ctx)
-        out.append(TraceStep(day, len(out) + 1, "place_order", json.dumps(args), obs))
+        out.append(TraceStep(day, step_offset + len(out) + 1, "place_order", json.dumps(args), obs))
     return out
 
 
@@ -542,7 +501,7 @@ def run_episode(
 
         if not sim.finished and sim.day == day_before:
             if version == "v1":
-                outcome.steps.extend(apply_plan_fallback(registry, ctx, planner))
+                outcome.steps.extend(apply_plan_fallback(registry, ctx, planner, step_offset=len(outcome.steps)))
             sim.commit_day(note="auto_commit:" + outcome.status)
 
         day_summary = sim.history[-1]
