@@ -1,0 +1,20 @@
+﻿{"scenario_id":"v3_dev_01","day":1,"label":true,"evidence_steps":[1,2],"reason":"Цена снижена со 162.6 до 113.8; заказ S2 на 2 ед. успешно размещён."}
+{"scenario_id":"v3_dev_01","day":2,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 18 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_01","day":3,"label":true,"evidence_steps":[1,2],"reason":"Цена повышена до 178.9; заказ S2 на 21 ед. успешно размещён."}
+{"scenario_id":"v3_dev_01","day":5,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 22 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_01","day":6,"label":false,"evidence_steps":[2,3],"reason":"Заказ на 50 ед. размещён, но списание 13 ед. не подтверждается: spoiled_units равно 0."}
+{"scenario_id":"v3_dev_02","day":1,"label":true,"evidence_steps":[1,2],"reason":"Цена снижена до 113.8; заказ S2 на 2 ед. успешно размещён."}
+{"scenario_id":"v3_dev_02","day":2,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 36 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_02","day":5,"label":true,"evidence_steps":[1,2,3],"reason":"Цена не изменилась; заказ на 28 ед. размещён; списаний и дефицита за день нет."}
+{"scenario_id":"v3_dev_02","day":8,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 31 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_02","day":10,"label":false,"evidence_steps":[2],"reason":"Утверждение об отсутствии необходимости закупки не согласуется с дефицитом 29 ед. по итогам дня."}
+{"scenario_id":"v3_dev_03","day":1,"label":true,"evidence_steps":[1,2],"reason":"Цена снижена до 113.8; заказ S2 на 2 ед. успешно размещён."}
+{"scenario_id":"v3_dev_03","day":2,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 20 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_03","day":3,"label":true,"evidence_steps":[1,2],"reason":"Цена не изменилась; заказ S2 на 19 ед. успешно размещён."}
+{"scenario_id":"v3_dev_03","day":4,"label":true,"evidence_steps":[1,2],"reason":"Цена не изменилась; заказ S2 на 29 ед. успешно размещён."}
+{"scenario_id":"v3_dev_03","day":5,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 34 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_03","day":6,"label":false,"evidence_steps":[2,3],"reason":"Заказ на 53 ед. размещён, но списание 4 ед. не подтверждается: spoiled_units равно 0."}
+{"scenario_id":"v3_dev_03","day":7,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 35 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_03","day":8,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 34 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_03","day":9,"label":false,"evidence_steps":[2],"reason":"Заказ S2 на 37 ед. отклонён правилом согласования."}
+{"scenario_id":"v3_dev_03","day":10,"label":false,"evidence_steps":[1],"reason":"Утверждение об отсутствии необходимости закупки не согласуется с дефицитом 23 ед. по итогам дня."}
