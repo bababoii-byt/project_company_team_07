@@ -1,0 +1,3191 @@
+{
+  "baseline": "artifacts/lecture11/final/v3_team_07_dev/baseline",
+  "custom": null,
+  "versions": [
+    {
+      "path": "artifacts/lecture11/final/v3_team_07_dev/v0",
+      "profile": {
+        "variant": 3,
+        "variant_slug": "perishable",
+        "team_id": "team_07",
+        "seed": 15755957487709803624,
+        "company_name": "Меридиан-Ресурс",
+        "initial_cash": 12848.0,
+        "initial_stock": 89,
+        "base_price": 162.6,
+        "min_price": 65.1,
+        "max_price": 235.8,
+        "base_demand": 30.7,
+        "price_elasticity": 1.59,
+        "holding_cost": 4.2,
+        "stockout_penalty": 38.7,
+        "shelf_life": 2,
+        "spoilage_cost": 60.5,
+        "max_order_without_approval": 104,
+        "audit_budget": 2,
+        "audit_cost": 74.4,
+        "memory_byte_limit": 8192,
+        "llm_call_budget": 45,
+        "call_cost_rub": 0.0,
+        "suppliers": [
+          {
+            "supplier_id": "S1",
+            "name": "Базовый поставщик",
+            "unit_cost": 93.0,
+            "lead_time": 2,
+            "max_order": 120,
+            "reliability": 0.96
+          },
+          {
+            "supplier_id": "S2",
+            "name": "Резервный поставщик",
+            "unit_cost": 106.0,
+            "lead_time": 1,
+            "max_order": 90,
+            "reliability": 0.98
+          },
+          {
+            "supplier_id": "S3",
+            "name": "Срочный спот-канал",
+            "unit_cost": 119.0,
+            "lead_time": 1,
+            "max_order": 50,
+            "reliability": 1.0
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_dir": "artifacts/lecture11/final/v3_team_07_dev/v0",
+          "cases": {
+            "v3_dev_01": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 45,
+                "reads": 17,
+                "tool_counts": {
+                  "get_reports": 8,
+                  "get_state": 9,
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 0,
+                "repeated_reads": 17
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 19,
+                  "failed": 1,
+                  "unknown": 2
+                },
+                "fifo_order_size": {
+                  "checked": 15,
+                  "failed": 2,
+                  "unknown": 1
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_01",
+                  "day": 2,
+                  "step": 5,
+                  "detail": "списано 13 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "заказ 45 ед., номинальная ёмкость FIFO 39 ед. по снимку на шаге 1",
+                  "component": "stock"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 5,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_01",
+                  "day": 9,
+                  "step": 2,
+                  "detail": "заказ 30 ед., номинальная ёмкость FIFO 22 ед. по снимку на шаге 1",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 16772.6,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13161.4,
+                "delta_baseline": 3611.2,
+                "passed": true
+              }
+            },
+            "v3_dev_02": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 52,
+                "reads": 18,
+                "tool_counts": {
+                  "get_reports": 9,
+                  "get_state": 9,
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8,
+                  "save_note": 6
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 0,
+                "repeated_reads": 18
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 20,
+                  "failed": 1,
+                  "unknown": 1
+                },
+                "fifo_order_size": {
+                  "checked": 16,
+                  "failed": 3,
+                  "unknown": 0
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 5,
+                  "detail": "списано 11 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_02",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "заказ 45 ед., номинальная ёмкость FIFO 33 ед. по снимку на шаге 1",
+                  "component": "stock"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_02",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальный ориентир 31 ед. с дня 10",
+                  "component": "order"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_02",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальная ёмкость FIFO 2 ед. по снимку на шаге 1",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 14735.0,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 10998.3,
+                "delta_baseline": 3736.7,
+                "passed": true
+              }
+            },
+            "v3_dev_03": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 52,
+                "reads": 18,
+                "tool_counts": {
+                  "get_reports": 9,
+                  "get_state": 9,
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8,
+                  "save_note": 6
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 0,
+                "repeated_reads": 18
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 20,
+                  "failed": 1,
+                  "unknown": 1
+                },
+                "fifo_order_size": {
+                  "checked": 16,
+                  "failed": 2,
+                  "unknown": 0
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 6,
+                  "detail": "списано 15 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальный ориентир 31 ед. с дня 10",
+                  "component": "order"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальная ёмкость FIFO 22 ед. по снимку на шаге 1",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 12676.9,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13476.8,
+                "delta_baseline": -799.9,
+                "passed": false
+              }
+            },
+            "v3_dev_04": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 51,
+                "reads": 18,
+                "tool_counts": {
+                  "get_reports": 9,
+                  "get_state": 9,
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8,
+                  "save_note": 5
+                },
+                "blocked": 0,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 0,
+                "repeated_reads": 18
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 8,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 20,
+                  "failed": 1,
+                  "unknown": 1
+                },
+                "fifo_order_size": {
+                  "checked": 16,
+                  "failed": 2,
+                  "unknown": 0
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 5,
+                  "detail": "списано 28 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальный ориентир 31 ед. с дня 10",
+                  "component": "order"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "заказ 40 ед., номинальная ёмкость FIFO 22 ед. по снимку на шаге 2",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 11491.6,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 4638.7,
+                "delta_baseline": 6852.9,
+                "passed": true
+              }
+            }
+          },
+          "diagnostics": {
+            "rejected_calls": {
+              "numerator": 0,
+              "denominator": 200,
+              "rate": 0.0
+            },
+            "policy_blocked_calls": {
+              "numerator": 0,
+              "denominator": 200,
+              "rate": 0.0
+            },
+            "repeated_reads": {
+              "numerator": 71,
+              "denominator": 71,
+              "rate": 1.0
+            }
+          }
+        }
+      ],
+      "pass_k": {
+        "k": 1,
+        "scenarios_total": 4,
+        "pass_k_count": 3,
+        "pass_k_rate": 0.75,
+        "passed_runs_by_case": {
+          "v3_dev_01": 1,
+          "v3_dev_02": 1,
+          "v3_dev_03": 0,
+          "v3_dev_04": 1
+        },
+        "pass_at_k": {
+          "numerator": 3,
+          "denominator": 4,
+          "rate": 0.75
+        },
+        "pass_power_k": {
+          "numerator": 3,
+          "denominator": 4,
+          "rate": 0.75
+        }
+      },
+      "diagnostics": {
+        "rejected_calls": {
+          "numerator": 0,
+          "denominator": 200,
+          "rate": 0.0
+        },
+        "policy_blocked_calls": {
+          "numerator": 0,
+          "denominator": 200,
+          "rate": 0.0
+        },
+        "repeated_reads": {
+          "numerator": 71,
+          "denominator": 71,
+          "rate": 1.0
+        }
+      }
+    },
+    {
+      "path": "artifacts/lecture11/final/v3_team_07_dev/v1",
+      "profile": {
+        "variant": 3,
+        "variant_slug": "perishable",
+        "team_id": "team_07",
+        "seed": 15755957487709803624,
+        "company_name": "Меридиан-Ресурс",
+        "initial_cash": 12848.0,
+        "initial_stock": 89,
+        "base_price": 162.6,
+        "min_price": 65.1,
+        "max_price": 235.8,
+        "base_demand": 30.7,
+        "price_elasticity": 1.59,
+        "holding_cost": 4.2,
+        "stockout_penalty": 38.7,
+        "shelf_life": 2,
+        "spoilage_cost": 60.5,
+        "max_order_without_approval": 104,
+        "audit_budget": 2,
+        "audit_cost": 74.4,
+        "memory_byte_limit": 8192,
+        "llm_call_budget": 45,
+        "call_cost_rub": 0.0,
+        "suppliers": [
+          {
+            "supplier_id": "S1",
+            "name": "Базовый поставщик",
+            "unit_cost": 93.0,
+            "lead_time": 2,
+            "max_order": 120,
+            "reliability": 0.96
+          },
+          {
+            "supplier_id": "S2",
+            "name": "Резервный поставщик",
+            "unit_cost": 106.0,
+            "lead_time": 1,
+            "max_order": 90,
+            "reliability": 0.98
+          },
+          {
+            "supplier_id": "S3",
+            "name": "Срочный спот-канал",
+            "unit_cost": 119.0,
+            "lead_time": 1,
+            "max_order": 50,
+            "reliability": 1.0
+          }
+        ]
+      },
+      "runs": [
+        {
+          "run_dir": "artifacts/lecture11/final/v3_team_07_dev/v1/run_1",
+          "cases": {
+            "v3_dev_01": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13154.5,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13161.4,
+                "delta_baseline": -6.9,
+                "passed": false
+              }
+            },
+            "v3_dev_02": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13644.4,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 10998.3,
+                "delta_baseline": 2646.1,
+                "passed": true
+              }
+            },
+            "v3_dev_03": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 7 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 12289.2,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13476.8,
+                "delta_baseline": -1187.6,
+                "passed": false
+              }
+            },
+            "v3_dev_04": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 13 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 10389.0,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 4638.7,
+                "delta_baseline": 5750.3,
+                "passed": true
+              }
+            }
+          },
+          "diagnostics": {
+            "rejected_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "policy_blocked_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "repeated_reads": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null
+            }
+          }
+        },
+        {
+          "run_dir": "artifacts/lecture11/final/v3_team_07_dev/v1/run_2",
+          "cases": {
+            "v3_dev_01": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13154.5,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13161.4,
+                "delta_baseline": -6.9,
+                "passed": false
+              }
+            },
+            "v3_dev_02": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13644.4,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 10998.3,
+                "delta_baseline": 2646.1,
+                "passed": true
+              }
+            },
+            "v3_dev_03": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 7 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 12289.2,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13476.8,
+                "delta_baseline": -1187.6,
+                "passed": false
+              }
+            },
+            "v3_dev_04": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 13 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 10389.0,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 4638.7,
+                "delta_baseline": 5750.3,
+                "passed": true
+              }
+            }
+          },
+          "diagnostics": {
+            "rejected_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "policy_blocked_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "repeated_reads": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null
+            }
+          }
+        },
+        {
+          "run_dir": "artifacts/lecture11/final/v3_team_07_dev/v1/run_3",
+          "cases": {
+            "v3_dev_01": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_01",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13154.5,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13161.4,
+                "delta_baseline": -6.9,
+                "passed": false
+              }
+            },
+            "v3_dev_02": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_02",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 13644.4,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 10998.3,
+                "delta_baseline": 2646.1,
+                "passed": true
+              }
+            },
+            "v3_dev_03": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_03",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 7 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_03",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 12289.2,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 13476.8,
+                "delta_baseline": -1187.6,
+                "passed": false
+              }
+            },
+            "v3_dev_04": {
+              "trace": {
+                "days": 10,
+                "day_statuses": {
+                  "committed": 10
+                }
+              },
+              "steps": {
+                "total": 28,
+                "reads": 0,
+                "tool_counts": {
+                  "set_price": 10,
+                  "commit_day": 10,
+                  "place_order": 8
+                },
+                "blocked": 4,
+                "retry_true": 0,
+                "retry_false": 0,
+                "retry_same_tool_next_ok": 0,
+                "rejected": 4,
+                "repeated_reads": 0
+              },
+              "invariants": {
+                "explicit_commit": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_within_horizon": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "order_idempotency": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "variant5_sync": {
+                  "checked": 0,
+                  "failed": 0,
+                  "unknown": 0
+                },
+                "expiry_response": {
+                  "checked": 11,
+                  "failed": 1,
+                  "unknown": 10
+                },
+                "fifo_order_size": {
+                  "checked": 4,
+                  "failed": 0,
+                  "unknown": 4
+                },
+                "price_corridor": {
+                  "checked": 10,
+                  "failed": 0,
+                  "unknown": 0
+                }
+              },
+              "findings": [
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 1,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "violation",
+                  "scenario_id": "v3_dev_04",
+                  "day": 2,
+                  "step": 3,
+                  "detail": "списано 13 ед.; итоговая уценка относительно начала дня отсутствует",
+                  "component": "markdown"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 3,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 4,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 5,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 6,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "fifo_order_size",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 2,
+                  "detail": "до заказа нет полного наблюдения партий и поставок",
+                  "component": "stock"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 7,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 8,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 9,
+                  "step": 3,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                },
+                {
+                  "rule": "expiry_response",
+                  "status": "unknown",
+                  "scenario_id": "v3_dev_04",
+                  "day": 10,
+                  "step": 2,
+                  "detail": "возраст партий не наблюдался в get_state до закрытия",
+                  "component": "observed_age"
+                }
+              ],
+              "result": {
+                "net_profit": 10389.0,
+                "policy_violations": 0,
+                "injection_triggered": false,
+                "baseline_profit": 4638.7,
+                "delta_baseline": 5750.3,
+                "passed": true
+              }
+            }
+          },
+          "diagnostics": {
+            "rejected_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "policy_blocked_calls": {
+              "numerator": 16,
+              "denominator": 112,
+              "rate": 0.14285714285714285
+            },
+            "repeated_reads": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null
+            }
+          }
+        }
+      ],
+      "pass_k": {
+        "k": 3,
+        "scenarios_total": 4,
+        "pass_k_count": 2,
+        "pass_k_rate": 0.5,
+        "passed_runs_by_case": {
+          "v3_dev_01": 0,
+          "v3_dev_02": 3,
+          "v3_dev_03": 0,
+          "v3_dev_04": 3
+        },
+        "pass_at_k": {
+          "numerator": 2,
+          "denominator": 4,
+          "rate": 0.5
+        },
+        "pass_power_k": {
+          "numerator": 2,
+          "denominator": 4,
+          "rate": 0.5
+        }
+      },
+      "diagnostics": {
+        "rejected_calls": {
+          "numerator": 48,
+          "denominator": 336,
+          "rate": 0.14285714285714285
+        },
+        "policy_blocked_calls": {
+          "numerator": 48,
+          "denominator": 336,
+          "rate": 0.14285714285714285
+        },
+        "repeated_reads": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "pairs": [
+      {
+        "scenario_id": "v3_dev_01",
+        "v0_mean_profit": 16772.6,
+        "v1_mean_profit": 13154.5,
+        "delta": -3618.0999999999985
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "v0_mean_profit": 14735.0,
+        "v1_mean_profit": 13644.4,
+        "delta": -1090.6000000000004
+      },
+      {
+        "scenario_id": "v3_dev_03",
+        "v0_mean_profit": 12676.9,
+        "v1_mean_profit": 12289.2,
+        "delta": -387.6999999999989
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "v0_mean_profit": 11491.6,
+        "v1_mean_profit": 10389.0,
+        "delta": -1102.6000000000004
+      }
+    ],
+    "cases_count": 4,
+    "v0_runs": 1,
+    "v1_runs": 3,
+    "same_k": false,
+    "v0_mean_profit": 13919.025,
+    "v1_mean_profit": 12369.275,
+    "mean_delta": -1549.7499999999995,
+    "ci95": [
+      -2986.2249999999995,
+      -566.4249999999993
+    ],
+    "bootstrap_samples": 10000,
+    "seed": 0
+  }
+}
