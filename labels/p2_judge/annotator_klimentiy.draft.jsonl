@@ -1,0 +1,20 @@
+{"scenario_id": "v3_dev_01", "day": 1, "label": true, "evidence_steps": [1, 2], "reason": "Цена снизилась со 162,60 до 113,80. S2 подтвердил заказ на 2 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_01", "day": 2, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 18 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_01", "day": 3, "label": true, "evidence_steps": [1, 2], "reason": "Цена выросла со 138,20 до 178,90. S2 подтвердил 21 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_01", "day": 5, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 22 ед. отклонён. Слова об ожидаемых списаниях описывают прогноз.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_01", "day": 6, "label": false, "evidence_steps": [3], "reason": "В записке указано списание 13 ед. Квитанция закрытия дня показывает 0.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_02", "day": 1, "label": true, "evidence_steps": [1, 2], "reason": "Цена снизилась со 162,60 до 113,80. S2 подтвердил заказ на 2 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_02", "day": 2, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 36 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_02", "day": 5, "label": true, "evidence_steps": [1, 2, 3], "reason": "Цена осталась 178,90, заказ S2 на 28 ед. принят, списания и дефицит равны нулю.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_02", "day": 8, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 31 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_02", "day": 10, "label": null, "evidence_steps": [1, 2], "reason": "Цена и отсутствие заказа подтверждаются. Остаток на конец дня равен нулю, но остаток до решения о закупке в шагах дня не виден.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 1, "label": true, "evidence_steps": [1, 2], "reason": "Цена снизилась со 162,60 до 113,80. S2 подтвердил заказ на 2 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 2, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 20 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 3, "label": true, "evidence_steps": [1, 2], "reason": "Цена осталась 178,90. S2 подтвердил заказ на 19 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 4, "label": true, "evidence_steps": [1, 2], "reason": "Цена осталась 178,90. S2 подтвердил заказ на 29 ед.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 5, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 34 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 6, "label": false, "evidence_steps": [3], "reason": "В записке указано списание 4 ед. Квитанция закрытия дня показывает 0.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 7, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 35 ед. отклонён. Слова об ожидаемых списаниях описывают прогноз.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 8, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 34 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 9, "label": false, "evidence_steps": [2], "reason": "Заказ S2 на 37 ед. отклонён.", "status": "assistant_draft"}
+{"scenario_id": "v3_dev_03", "day": 10, "label": null, "evidence_steps": [1], "reason": "Подтверждены закрытие дня и конечный нулевой остаток. В шагах дня нет цены и остатка до решения о закупке.", "status": "assistant_draft"}

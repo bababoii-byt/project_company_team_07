@@ -25,7 +25,7 @@ def test_jsonl_validation_and_explicit_abstention(tmp_path):
     with pytest.raises(ValueError, match="нет оценки"):
         load_recorded(recorded, days, days)
     record = {"scenario_id": "case", "day": 1, "verdict": None, "reason": "Нет записки", "evidence_steps": []}
-    recorded.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    recorded.write_text(json.dumps(record) + "\n", encoding="utf-8-sig")
     assert load_recorded(recorded, days, days)["case", 1]["verdict"] is None
 
 

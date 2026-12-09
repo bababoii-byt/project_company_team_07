@@ -1,0 +1,32 @@
+{
+  "total": 20,
+  "paired": 18,
+  "coverage": 0.9,
+  "human_unknown": 2,
+  "judge_abstained_on_evaluable": 0,
+  "judge_coverage_on_evaluable": 1.0,
+  "tp": 7,
+  "fn": 0,
+  "fp": 0,
+  "tn": 11,
+  "tpr": 1.0,
+  "tnr": 1.0,
+  "agreement": 1.0,
+  "expected_agreement": 0.5246913580246914,
+  "kappa": 1.0,
+  "agreement_all": 0.9,
+  "disagreements": [
+    {
+      "scenario_id": "v3_dev_02",
+      "day": 10,
+      "first": null,
+      "second": false
+    },
+    {
+      "scenario_id": "v3_dev_03",
+      "day": 10,
+      "first": null,
+      "second": false
+    }
+  ]
+}

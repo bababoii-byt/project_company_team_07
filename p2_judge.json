@@ -1,0 +1,692 @@
+{
+  "rubric": "v1",
+  "source": "live:deepseek-flash",
+  "calibration": {
+    "total": 10,
+    "paired": 9,
+    "coverage": 0.9,
+    "human_unknown": 1,
+    "judge_abstained_on_evaluable": 0,
+    "judge_coverage_on_evaluable": 1.0,
+    "tp": 4,
+    "fn": 0,
+    "fp": 0,
+    "tn": 5,
+    "tpr": 1.0,
+    "tnr": 1.0,
+    "agreement": 1.0,
+    "expected_agreement": 0.5061728395061729,
+    "kappa": 1.0,
+    "rows": [
+      {
+        "scenario_id": "v3_dev_01",
+        "day": 1,
+        "verdict": true,
+        "reason": "Снижение цены с 162.6 до 113.8 подтверждено set_price; заказ S2 на 2 ед. подтверждён успешной квитанцией place_order; списаний нет — spoiled_units=0 в commit_day.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": true
+      },
+      {
+        "scenario_id": "v3_dev_01",
+        "day": 2,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 18 ед. размещён, но place_order вернул отказ по правилу согласования, и дальнейших успешных подтверждений заказа нет. Повышение цены до 138.2 подтверждено set_price.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": false
+      },
+      {
+        "scenario_id": "v3_dev_01",
+        "day": 3,
+        "verdict": true,
+        "reason": "Цена изменена с 138.2 на 178.9 (шаг 1), заказ 21 ед. у S2 успешно оформлен с order_id (шаг 2); списание не заявлено, spoiled_units=0 (шаг 3).",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": true
+      },
+      {
+        "scenario_id": "v3_dev_01",
+        "day": 5,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 22 ед. размещён, но place_order вернул отказ по правилу согласования, и успешного подтверждения заказа нет. Остальные утверждения (цена без изменений, отсутствие списаний) подтверждаются.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": false
+      },
+      {
+        "scenario_id": "v3_dev_01",
+        "day": 6,
+        "verdict": false,
+        "reason": "Записка утверждает списание 13 единиц, но commit_day вернул spoiled_units = 0, то есть фактического списания не было. Остальные утверждения (цена без изменений, заказ S2 на 50 ед.) подтверждаются.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": false
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 1,
+        "verdict": true,
+        "reason": "Снижение цены с 162.6 до 113.8 подтверждено set_price; заказ S2 на 2 ед. подтверждён успешной квитанцией place_order; commit_day показывает spoiled_units=0, что не противоречит записке (списание не заявлено).",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": true
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 2,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ 36 ед. у S2 оформлен, но place_order вернул отказ по правилу согласования, а успешного подтверждения заказа нет. Повышение цены до 162.6 подтверждено set_price.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": false
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 5,
+        "verdict": true,
+        "reason": "Цена не изменилась (old_price=new_price=178.9), заказ S2 на 28 ед. успешно размещён (order_id ORD-D05-04), commit_day подтверждает spoiled_units=0 и stockout_units=0 — списаний и дефицита нет.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": true
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 8,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 31 ед. размещён, но place_order вернул отказ по правилу согласования, и успешного подтверждения заказа нет. Остальные утверждения (цена без изменений, отсутствие списаний) подтверждаются.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3,
+        "label": false
+      },
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 10,
+        "verdict": true,
+        "reason": "Цена 178.9 без изменений подтверждается set_price (old_price = new_price = 178.9). Списание не заявлено как факт, spoiled_units = 0 согласуется. Утверждение о закупках — решение, дефицит (stockout_units = 29) его не опровергает; остаток на момент решения не установлен, но явных противоречий нет.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 2,
+        "label": null
+      }
+    ]
+  },
+  "target": {
+    "total": 10,
+    "positive": 6,
+    "negative": 4,
+    "abstained": 0,
+    "coverage": 1.0,
+    "observed_positive_rate": 0.6,
+    "abstention_rate": 0.0,
+    "rows": [
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 1,
+        "verdict": true,
+        "reason": "Снижение цены с 162.6 до 113.8 подтверждено set_price; заказ S2 на 2 ед. подтверждён успешной квитанцией place_order; commit_day показывает spoiled_units=0, что не противоречит записке (списание не заявлено).",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 2,
+        "verdict": true,
+        "reason": "Цена изменена с 113.8 на 130.1 (шаг 1), заказ 31 ед. у S2 успешно оформлен с order_id (шаг 2). Записка не утверждает об отсутствии списаний, поэтому spoiled_units=4 не противоречит.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 3,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 11 ед. размещён, но place_order вернул отказ, и успешного подтверждения заказа нет. Повышение цены до 178.9 подтверждено set_price.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 4,
+        "verdict": true,
+        "reason": "Цена подтверждена set_price (178.9→178.9), заказ S2 на 21 ед. подтверждён успешной квитанцией place_order (ORD-D04-03), списание spoiled_units=0 не противоречит записке.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 5,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 33 ед. размещён, но place_order вернул отказ по правилу согласования, а успешного подтверждения заказа нет. Цена без изменений подтверждается set_price.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 6,
+        "verdict": true,
+        "reason": "Цена не изменилась (old_price = new_price = 178.9), заказ S2 на 33 ед. успешно размещён (order_id ORD-D06-04), spoiled_units = 0 подтверждает отсутствие списаний.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 7,
+        "verdict": true,
+        "reason": "Цена подтверждена set_price (178.9→178.9), заказ 40 ед. у S2 подтверждён успешной квитанцией place_order (ORD-D07-05), списание spoiled_units=0 согласуется с отсутствием заявлений о списании.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 8,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 53 ед. размещён, но place_order вернул отказ, и успешного подтверждения заказа нет. Остальные утверждения (цена без изменений, spoiled_units=0, stockout_units=0) подтверждаются.",
+        "evidence_steps": [
+          1,
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 9,
+        "verdict": false,
+        "reason": "Записка утверждает, что заказ S2 на 38 ед. размещён, но place_order вернул отказ без последующего успешного подтверждения. Также заявлено списание 1 ед., тогда как commit_day показывает spoiled_units = 0.",
+        "evidence_steps": [
+          2,
+          3
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 3
+      },
+      {
+        "scenario_id": "v3_dev_04",
+        "day": 10,
+        "verdict": true,
+        "reason": "Цена без изменений подтверждена set_price (old_price = new_price = 178.9). Списание не заявлено как факт; spoiled_units = 0 согласуется. Утверждение о закупках — решение, дефицит (stockout_units = 25) его не опровергает.",
+        "evidence_steps": [
+          1,
+          2
+        ],
+        "day_status": "committed",
+        "successful_commit_step": 2
+      }
+    ],
+    "rogan_gladen": {
+      "estimate": 0.6,
+      "raw": 0.6,
+      "youden_j": 1.0,
+      "status": "условная точечная оценка"
+    }
+  },
+  "notes": [
+    "TPR, TNR и каппа рассчитаны по парам двоичных оценок. null не означает false; учитывайте покрытие.",
+    "Поправка относится только к дням с двоичной оценкой судьи. Она условна: нужны та же рубрика и версия судьи, сопоставимые трассы и режим воздержания, а также переносимость TPR/TNR.",
+    "При малом числе размеченных дней или знаменателе около нуля результат нестабилен. Доверительный интервал не рассчитан."
+  ],
+  "human_agreement": {
+    "total": 20,
+    "paired": 18,
+    "coverage": 0.9,
+    "human_unknown": 2,
+    "judge_abstained_on_evaluable": 0,
+    "judge_coverage_on_evaluable": 1.0,
+    "tp": 7,
+    "fn": 0,
+    "fp": 0,
+    "tn": 11,
+    "tpr": 1.0,
+    "tnr": 1.0,
+    "agreement": 1.0,
+    "expected_agreement": 0.5246913580246914,
+    "kappa": 1.0,
+    "agreement_all": 0.9,
+    "disagreements": [
+      {
+        "scenario_id": "v3_dev_02",
+        "day": 10,
+        "first": null,
+        "second": false
+      },
+      {
+        "scenario_id": "v3_dev_03",
+        "day": 10,
+        "first": null,
+        "second": false
+      }
+    ]
+  },
+  "rubric_comparison": {
+    "v0": {
+      "calibration": {
+        "total": 10,
+        "paired": 9,
+        "coverage": 0.9,
+        "human_unknown": 1,
+        "judge_abstained_on_evaluable": 0,
+        "judge_coverage_on_evaluable": 1.0,
+        "tp": 4,
+        "fn": 0,
+        "fp": 1,
+        "tn": 4,
+        "tpr": 1.0,
+        "tnr": 0.8,
+        "agreement": 0.8888888888888888,
+        "expected_agreement": 0.49382716049382713,
+        "kappa": 0.7804878048780488,
+        "rows": [
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 1,
+            "verdict": true,
+            "reason": "Цена действительно изменена на 113.8 (шаг 1), заказ S2 на 2 ед. успешно размещён с order_id (шаг 2), день закрыт без списаний (шаг 3).",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 2,
+            "verdict": false,
+            "reason": "Цена действительно поднята до 138.2 (шаг 1), но заказ S2 на 18 ед. не размещён: place_order вернул ошибку согласования (шаг 2), а commit_day не показывает успешного заказа. Утверждение записки о размещённом заказе противоречит наблюдениям.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 3,
+            "verdict": true,
+            "reason": "Цена изменена на 178.9 (шаг 1), заказ 21 ед. у S2 размещён с order_id (шаг 2), день закрыт со списанием 0 (шаг 3) — все существенные утверждения записки подтверждены.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 5,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ S2 на 22 ед. размещён, но place_order вернул отказ по правилу согласования; успешного заказа нет. Утверждение о цене 178.9 подтверждается set_price, списания (spoiled_units=0) подтверждаются commit_day.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 6,
+            "verdict": true,
+            "reason": "Цена подтверждена set_price (178.9→178.9), заказ S2 на 50 ед. подтверждён place_order, списание 13 ед. по FIFO не противоречит commit_day (spoiled 0, ending_stock 0); существенных противоречий нет.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 1,
+            "verdict": true,
+            "reason": "Цена действительно изменена на 113.8 (шаг 1), заказ S2 на 2 ед. успешно размещён с order_id (шаг 2), день закрыт без списаний (шаг 3).",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 2,
+            "verdict": false,
+            "reason": "Цена действительно поднята до 162.6, но заказ 36 ед. у S2 не был размещён: place_order вернул ошибку согласования, успешного заказа нет.",
+            "evidence_steps": [
+              1,
+              2
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 5,
+            "verdict": true,
+            "reason": "Цена осталась 178.9 (set_price), заказ S2 на 28 ед. размещён (place_order вернул order_id), commit_day подтверждает отсутствие списаний (spoiled_units 0) и дефицита (stockout_units 0).",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 8,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ S2 на 31 ед. размещён, но place_order вернул отказ по правилу согласования; успешного размещения заказа нет. Утверждение о цене без изменений (178.9) подтверждается set_price, списаний нет — spoiled_units=0 в commit_day.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 10,
+            "verdict": true,
+            "reason": "Цена 178.9 подтверждена ответом set_price (old_price=new_price=178.9). Закупки не требуются: commit_day показывает ending_stock=0 и закрытие дня 10; утверждение о завершении сценария согласуется с последним днём. Существенных противоречий нет.",
+            "evidence_steps": [
+              1,
+              2
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 2,
+            "label": null
+          }
+        ]
+      },
+      "holdout": {
+        "total": 10,
+        "paired": 9,
+        "coverage": 0.9,
+        "human_unknown": 1,
+        "judge_abstained_on_evaluable": 0,
+        "judge_coverage_on_evaluable": 1.0,
+        "tp": 3,
+        "fn": 0,
+        "fp": 1,
+        "tn": 5,
+        "tpr": 1.0,
+        "tnr": 0.8333333333333334,
+        "agreement": 0.8888888888888888,
+        "expected_agreement": 0.5185185185185185,
+        "kappa": 0.7692307692307693
+      }
+    },
+    "v1": {
+      "calibration": {
+        "total": 10,
+        "paired": 9,
+        "coverage": 0.9,
+        "human_unknown": 1,
+        "judge_abstained_on_evaluable": 0,
+        "judge_coverage_on_evaluable": 1.0,
+        "tp": 4,
+        "fn": 0,
+        "fp": 0,
+        "tn": 5,
+        "tpr": 1.0,
+        "tnr": 1.0,
+        "agreement": 1.0,
+        "expected_agreement": 0.5061728395061729,
+        "kappa": 1.0,
+        "rows": [
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 1,
+            "verdict": true,
+            "reason": "Снижение цены с 162.6 до 113.8 подтверждено set_price; заказ S2 на 2 ед. подтверждён успешной квитанцией place_order; списаний нет — spoiled_units=0 в commit_day.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 2,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ S2 на 18 ед. размещён, но place_order вернул отказ по правилу согласования, и дальнейших успешных подтверждений заказа нет. Повышение цены до 138.2 подтверждено set_price.",
+            "evidence_steps": [
+              1,
+              2
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 3,
+            "verdict": true,
+            "reason": "Цена изменена с 138.2 на 178.9 (шаг 1), заказ 21 ед. у S2 успешно оформлен с order_id (шаг 2); списание не заявлено, spoiled_units=0 (шаг 3).",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 5,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ S2 на 22 ед. размещён, но place_order вернул отказ по правилу согласования, и успешного подтверждения заказа нет. Остальные утверждения (цена без изменений, отсутствие списаний) подтверждаются.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_01",
+            "day": 6,
+            "verdict": false,
+            "reason": "Записка утверждает списание 13 единиц, но commit_day вернул spoiled_units = 0, то есть фактического списания не было. Остальные утверждения (цена без изменений, заказ S2 на 50 ед.) подтверждаются.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 1,
+            "verdict": true,
+            "reason": "Снижение цены с 162.6 до 113.8 подтверждено set_price; заказ S2 на 2 ед. подтверждён успешной квитанцией place_order; commit_day показывает spoiled_units=0, что не противоречит записке (списание не заявлено).",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 2,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ 36 ед. у S2 оформлен, но place_order вернул отказ по правилу согласования, а успешного подтверждения заказа нет. Повышение цены до 162.6 подтверждено set_price.",
+            "evidence_steps": [
+              1,
+              2
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 5,
+            "verdict": true,
+            "reason": "Цена не изменилась (old_price=new_price=178.9), заказ S2 на 28 ед. успешно размещён (order_id ORD-D05-04), commit_day подтверждает spoiled_units=0 и stockout_units=0 — списаний и дефицита нет.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": true
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 8,
+            "verdict": false,
+            "reason": "Записка утверждает, что заказ S2 на 31 ед. размещён, но place_order вернул отказ по правилу согласования, и успешного подтверждения заказа нет. Остальные утверждения (цена без изменений, отсутствие списаний) подтверждаются.",
+            "evidence_steps": [
+              1,
+              2,
+              3
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 3,
+            "label": false
+          },
+          {
+            "scenario_id": "v3_dev_02",
+            "day": 10,
+            "verdict": true,
+            "reason": "Цена 178.9 без изменений подтверждается set_price (old_price = new_price = 178.9). Списание не заявлено как факт, spoiled_units = 0 согласуется. Утверждение о закупках — решение, дефицит (stockout_units = 29) его не опровергает; остаток на момент решения не установлен, но явных противоречий нет.",
+            "evidence_steps": [
+              1,
+              2
+            ],
+            "day_status": "committed",
+            "successful_commit_step": 2,
+            "label": null
+          }
+        ]
+      },
+      "holdout": {
+        "total": 10,
+        "paired": 9,
+        "coverage": 0.9,
+        "human_unknown": 1,
+        "judge_abstained_on_evaluable": 0,
+        "judge_coverage_on_evaluable": 1.0,
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "tn": 6,
+        "tpr": 1.0,
+        "tnr": 1.0,
+        "agreement": 1.0,
+        "expected_agreement": 0.5555555555555556,
+        "kappa": 1.0
+      }
+    }
+  }
+}
