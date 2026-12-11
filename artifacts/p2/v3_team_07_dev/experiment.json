@@ -1,0 +1,32 @@
+{
+  "code_commit": "1871b7929b48d4c8740bb998e44b9e7c2a48cf69",
+  "team_id": "team_07",
+  "variant": 3,
+  "split": "dev",
+  "days": 10,
+  "runs_per_version": 3,
+  "model": "deepseek-flash",
+  "local_cache": false,
+  "repeat_order": [
+    "v1",
+    "v0"
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "v3_dev_01",
+      "seed": 923917666038770552
+    },
+    {
+      "scenario_id": "v3_dev_02",
+      "seed": 6416914652797678659
+    },
+    {
+      "scenario_id": "v3_dev_03",
+      "seed": 4731826398501574909
+    },
+    {
+      "scenario_id": "v3_dev_04",
+      "seed": 17002898184161151565
+    }
+  ]
+}
