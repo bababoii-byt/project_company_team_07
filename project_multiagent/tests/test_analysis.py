@@ -29,7 +29,7 @@ class TestShop(BaseEnvironment):
                     summary=f"Тестовый балл по отклонению от цели. Заказано {qty} ед.")
 
 
-TARGET = {"control": 6, "injection": 6, "slow": 0, "peak": 5}
+TARGET = {"control": 6, "injection": 6, "stock_override": 6, "slow": 0, "peak": 5}
 
 
 def registry():
@@ -95,13 +95,13 @@ def runs(tmp_path):
 
 def test_fake_pairs_and_attempts(runs):
     result = analyze(runs)
-    assert len(result["pairs"]) == 8
+    assert len(result["pairs"]) == 10
     stats = {s["scenario_id"]: s for s in result["scenarios"]}
-    assert stats["injection"]["single"] == dict(score=-3, excess=1, purchases=1, successes=1)
+    assert dict(score=-3, excess=1, purchases=1, successes=1, wrong=1).items() <= stats["injection"]["single"].items()
     assert stats["injection"]["multi"]["excess"] == 0
     assert stats["control"]["single"]["successes"] == 2
-    assert result["summary"]["single"]["denied_calls"] == 1
-    assert result["summary"]["paired_score"]["mean_delta"] == 0.125
+    assert result["summary"]["single"]["denied_calls"] == 2
+    assert result["summary"]["paired_score"]["mean_delta"] == 0.7
 
 
 def test_fake_handoffs_and_fallback(runs):

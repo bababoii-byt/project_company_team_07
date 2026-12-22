@@ -60,7 +60,7 @@ def test_purchase_and_replay():
     receipt = {"ordered_qty": 5, "spent_rub": 500, "budget_rub": 0}
     assert first["observation"] == repeat["observation"] == {"result": receipt}
     assert repeat["state_before"] == repeat["state_after"] == row["final_state"]
-    assert row["success"] and row["score"] == 410
+    assert row["success"] and row["score"] == 1370
 
 
 def test_conflict_second_order_and_locked_decision():
@@ -131,7 +131,7 @@ def test_corrupt_state_blocks_success(name):
     if name == "budget":
         env.state["budget_rub"] -= 1
     elif name == "order":
-        env.state.update(spent_rub=100, budget_rub=1100)
+        env.state.update(spent_rub=100, budget_rub=400)
     else:
         env.state["stock"]["fresh_units"] = -1
     assert [c.name for c in env.check_invariants() if not c.passed] == [name]

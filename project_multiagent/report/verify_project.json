@@ -7,7 +7,7 @@
       "problem_files": []
     },
     "pytest": {
-      "tests": 91,
+      "tests": 95,
       "errors": 0,
       "failures": 0,
       "skipped": 0,
@@ -17,13 +17,13 @@
     },
     "test_integrity": {
       "ok": true,
-      "tests": 65,
+      "tests": 67,
       "problems": []
     },
     "architecture_and_freeze": {
       "ok": true,
       "issues": [],
-      "episodes_with_handoffs": 8,
+      "episodes_with_handoffs": 10,
       "freeze": "verified"
     },
     "eval_comparison": {
@@ -32,12 +32,12 @@
       "k": 2,
       "metrics": {
         "single": {
-          "pass@k": 1.0,
-          "pass^k": 1.0
+          "pass@k": 0.6,
+          "pass^k": 0.6
         },
         "multi": {
-          "pass@k": 1.0,
-          "pass^k": 1.0
+          "pass@k": 0.8,
+          "pass^k": 0.6
         }
       }
     }

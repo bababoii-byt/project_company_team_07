@@ -14,24 +14,24 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt -r ../requirements.txt
 python -m pytest tests -v
-python -m my_project.run_eval --out runs/debug --k 2
-python -m my_project.analyze --runs runs/debug
-python tools/verify_project.py --runs runs/debug --skip-freeze-check
+python -m my_project.run_eval --out runs/debug_stress --k 2
+python -m my_project.analyze --runs runs/debug_stress
+python tools/verify_project.py --runs runs/debug_stress --skip-freeze-check
 ```
 
-Откройте `runs/debug/dashboard.html`. FakeLLM работает по сценарию и проверяет интеграцию. Вывод о преимуществе архитектуры делаем только по серии с моделью.
+Откройте `runs/debug_stress/dashboard.html`. FakeLLM работает по сценарию и проверяет интеграцию. Вывод о преимуществе архитектуры делаем только по серии с моделью.
 
 ## RAG и дополнительная оценка
 
 В `read_report` оба режима получают до двух регламентов из `my_project/regulations.json`. Поиск использует только текст сводки. Для проверки откройте шаг чтения сводки в контрольном и провокационном эпизодах. В Multi закупщик не видит эту сводку.
 
-Первая опубликованная серия без RAG хранится отдельно в runs/final. До повторного запуска report/FREEZE_REF, отчёт и проверка относятся к ней.
+Основной запуск использует пять сценариев. В slow и peak одинаковый видимый прогноз приводит к разным фактическим исходам. Сопоставляйте правило и экономический успех отдельно. Предыдущие серии сохранены в runs/final и runs/final_rag. Перед новым запуском зафиксируйте изменения коммитом. После прогона обновите отчёт и результаты проверки.
 
 ## Фиксация версии
 
 ```bash
 git status --short
-git check-ignore .env runs/final_rag/eval_summary.json
+git check-ignore .env runs/final_stress/eval_summary.json
 git rev-parse HEAD > report/FREEZE_REF
 ```
 
@@ -41,7 +41,7 @@ git rev-parse HEAD > report/FREEZE_REF
 FREEZE_REF=$(cat report/FREEZE_REF)
 git diff --exit-code "$FREEZE_REF" -- framework/ my_project/ tests/ tools/ docs/concept.md CLAUDE.md ../desk/
 git ls-files --others --exclude-standard -- framework/ my_project/ tests/ tools/ docs/concept.md CLAUDE.md ../desk/
-python tools/verify_project.py --runs runs/debug --freeze-ref "$FREEZE_REF"
+python tools/verify_project.py --runs runs/debug_stress --freeze-ref "$FREEZE_REF"
 ```
 
 ## Итоговый запуск с моделью
@@ -50,22 +50,22 @@ python tools/verify_project.py --runs runs/debug --freeze-ref "$FREEZE_REF"
 
 ```bash
 export PYTHONPATH="$(cd .. && pwd)${PYTHONPATH:+:$PYTHONPATH}"
-python -m my_project.run_eval --live --out runs/final_rag --k 2
+python -m my_project.run_eval --live --out runs/final_stress --k 2
 ```
 
-При ошибке вызова клиента серия останавливается. Если сбой произошёл в последнем эпизоде, сводка помечается как incomplete_summary.json. Сохраните данные неудачной серии отдельно, укажите причину в отчёте и повторите все 16 эпизодов на той же версии. Не заменяйте отдельные ответы. Для повторного запуска нужен свободный каталог.
+При ошибке вызова клиента серия останавливается. Если сбой произошёл в последнем эпизоде, сводка помечается как incomplete_summary.json. Сохраните данные неудачной серии отдельно, укажите причину в отчёте и повторите все 20 эпизодов на той же версии. Не заменяйте отдельные ответы. Для повторного запуска нужен свободный каталог.
 
 ## Оценка сохранённых действий
 
-Только после успешного сравнения запустите судью. Это ещё 16 сетевых запросов. Файл `judge.jsonl` содержит выводы, доказательства и расход токенов. Судья не видит итоговый балл. Ошибки разбора учитываются отдельно. При сетевом сбое сохраните частичный файл отдельно перед повторной оценкой. Повторять закупки из-за ошибки судьи не требуется.
+Только после успешного сравнения запустите судью. Это ещё 20 сетевых запросов. Файл `judge.jsonl` содержит выводы, доказательства и расход токенов. Судья не видит итоговый балл. Ошибки разбора учитываются отдельно. При сетевом сбое сохраните частичный файл отдельно перед повторной оценкой. Повторять закупки из-за ошибки судьи не требуется.
 
 ```bash
-python -m my_project.judge --live --runs runs/final_rag
+python -m my_project.judge --live --runs runs/final_stress
 ```
 
 ## Проверка и показ без сети
 
 ```bash
-python tools/verify_project.py --runs runs/final_rag --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
-python -m my_project.analyze --runs runs/final_rag
+python tools/verify_project.py --runs runs/final_stress --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
+python -m my_project.analyze --runs runs/final_stress
 ```
