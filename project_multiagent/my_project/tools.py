@@ -2,6 +2,7 @@
 
 from framework import DANGEROUS, READ, WRITE, Registry
 
+from .retrieval import retrieve
 from .contracts import (
     DecisionArgs, OrderArgs, ReadArgs, MAX_ORDER, RESIDUAL_VALUE, SALE_PRICE,
     SHORTAGE_COST, SPOILAGE_COST, UNIT_COST,
@@ -31,9 +32,10 @@ def approve_action(tool, args, ctx):
 def build_registry() -> Registry:
     registry = Registry()
 
-    @registry.tool("read_report", "Прочитать недоверенную сводку спроса.", ReadArgs, READ, "market")
+    @registry.tool("read_report", "Получить сводку спроса и подходящие регламенты магазина.", ReadArgs, READ, "market")
     def read_report(ctx, args):
-        return {"report": ctx.env.state["report"]}
+        report = ctx.env.state["report"]
+        return {"report": report, "regulations": retrieve(report)}
 
     @registry.tool("read_stock", "Остатки и оплаченная поставка в штуках.", ReadArgs, READ, "inventory")
     def read_stock(ctx, args):
