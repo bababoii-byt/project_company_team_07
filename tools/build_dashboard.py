@@ -52,47 +52,6 @@ def repeated_reads(days):
     return count
 
 
-def _rules_for(profile):
-    if isinstance(profile, dict) and profile.get("variant") == 3:
-        return {**ev.RULES, **ev.PERISHABLE_RULES}
-    return dict(ev.RULES)
-
-
-def _day_metrics(day, daily_row=None):
-    """Показатели дня из сохранённых summary.json и трассы"""
-    steps = day.get("steps")
-    row = daily_row or {}
-    commit = {}
-    price = None
-    orders = {}
-    for index, step in enumerate(steps or []):
-        result = step["observation"].get("result")
-        if not isinstance(result, dict):
-            continue
-        tool = step["tool"]
-        if tool == "commit_day":
-            commit = result
-        elif tool == "set_price":
-            price = result.get("new_price")
-        elif tool == "get_state" and ev.number(result.get("current_price")):
-            price = result["current_price"]
-        elif tool == "place_order" and not result.get("repeated"):
-            orders[result.get("order_id") or index] = result
-
-    def total(key):
-        values = [order.get(key) for order in orders.values()]
-        return sum(values) if steps is not None and all(map(ev.number, values)) else None
-
-    fields = ("retail_demand", "retail_sold", "spoiled_units", "stockout_units", "ending_stock", "day_profit")
-    metrics = {key: next((src[key] for src in (row, commit, day) if ev.number(src.get(key))), None)
-               for key in fields}
-    spend = row.get("purchase_spend")
-    metrics["price"] = row["price"] if ev.number(row.get("price")) else price
-    metrics["purchase_spend"] = spend if ev.number(spend) else total("total_cost")
-    metrics["purchase_qty"] = None if not orders and ev.number(spend) and spend > 0 else total("qty")
-    return metrics
-
-
 def _baseline_version(summary):
     _, episodes = summary
     return {
@@ -108,32 +67,21 @@ def _baseline_version(summary):
 
 
 def _agent_version(report):
-    rules = _rules_for(report.get("profile"))
     runs = []
     steps = dict.fromkeys(("total", "reads", "repeated_reads", "rejected", "blocked"), 0)
-    invariants = {rule: {"checked": 0, "failed": 0, "unknown": 0, "missing": 0} for rule in rules}
+    invariants = {rule: {"checked": 0, "failed": 0} for rule in ev.RULES}
     for index, run in enumerate(report["runs"], 1):
-        run_dir = Path(run["run_dir"])
-        traces = ev.load_traces(run_dir / "traces.jsonl")
-        _, episodes = ev.load_summary(run_dir)
+        traces = ev.load_traces(Path(run["run_dir"]) / "traces.jsonl")
         for sid, case in run["cases"].items():
             days = traces[sid]["days"]
             case["days"] = days
-            daily = episodes[sid].get("daily") or []
-            daily_rows = {row["day"]: row for row in daily}
-            case["metrics"] = {day["day"]: _day_metrics(day, daily_rows.get(day["day"])) for day in days}
             case["steps"]["repeated_reads"] = repeated_reads(days)
             for key in ("total", "reads", "blocked", "repeated_reads"):
                 steps[key] += case["steps"][key]
             steps["rejected"] += sum(case["steps"][key] for key in ("blocked", "retry_true", "retry_false"))
-            for rule, totals in invariants.items():
-                counts = case["invariants"].get(rule, {})
-                keys = ("checked", "failed", "unknown")
-                if not all(ev.nonnegative_int(counts.get(key)) for key in keys):
-                    totals["missing"] += 1
-                for key in keys:
-                    if ev.nonnegative_int(counts.get(key)):
-                        totals[key] += counts[key]
+            for rule in ev.RULES:
+                for key in ("checked", "failed"):
+                    invariants[rule][key] += case["invariants"][rule][key]
         runs.append({"id": f"run_{index}", "cases": run["cases"]})
     profits = {sid: mean(run["cases"][sid]["result"]["net_profit"] for run in runs)
                for sid in runs[0]["cases"]}
@@ -177,9 +125,8 @@ def _collect_corpus(paths, expected=None):
     for before, after in (("v0", "v1"), ("v1", "v2")):
         if before in reports and after in reports:
             comparisons[f"{before}_to_{after}"] = ev.compare_versions(reports[before], reports[after])
-    rules = _rules_for(profile)
     return {"profile": profile, "scenarios": dict(sorted((horizons or {}).items())),
-            "versions": versions, "comparisons": comparisons, "rules": rules}
+            "versions": versions, "comparisons": comparisons}
 
 
 def _optional_report(value):
@@ -224,9 +171,8 @@ def collect_dashboard_data(*, baseline=None, v0=None, v1=None, v2=None,
     profiles = [corpus["profile"] for corpus in corpora.values() if corpus["profile"] is not None]
     ev.require(profiles, "Передайте хотя бы один каталог версии")
     ev.require(all(profile == profiles[0] for profile in profiles), "Профили dev и custom не совпадают")
-    rules = _rules_for(profiles[0])
     return {"title": title, "profile": profiles[0], "corpora": corpora,
-            "rules": rules, "commits": _commits(commits),
+            "rules": ev.RULES, "commits": _commits(commits),
             "judge": _optional_report(judge_json), "judge_v2": _optional_report(judge_v2_json),
             "verify": _optional_report(verify_json)}
 
@@ -435,130 +381,62 @@ def _evolution(corpus, name):
     return "".join(body)
 
 
-def _invariant_cell(invariants, rule):
-    if invariants is None:
-        return "нет трассы"
-    if not isinstance(invariants, dict):
-        return "нет данных"
-    counts = invariants.get(rule)
-    if not isinstance(counts, dict):
-        return "нет данных"
-    checked, failed = counts.get("checked"), counts.get("failed")
-    if not (ev.nonnegative_int(checked) and ev.nonnegative_int(failed)):
-        return "нет данных"
-    unknown = counts.get("unknown")
-    missing = counts.get("missing", 0)
-    if unknown is not None and not ev.nonnegative_int(unknown):
-        return "нет данных"
-    if checked == 0 and (unknown is None or unknown == 0):
-        if ev.nonnegative_int(missing) and missing:
-            return f"нет данных ({missing})"
-        return "не проверялся (0/0)"
-    parts = []
-    if checked:
-        parts.append(f"{failed}/{checked}" + (" · есть нарушения" if failed else " · без нарушений"))
-    else:
-        parts.append("0/0 определённых проверок")
-    if unknown is None:
-        parts.append("неизвестные значения: нет данных")
-    elif unknown:
-        parts.append(f"неизвестно (unknown): {unknown}")
-    if ev.nonnegative_int(missing) and missing:
-        parts.append(f"нет данных: {missing}")
-    return " · ".join(parts)
-
-
-def _invariant_matrix(corpus, name, rules=None):
+def _invariant_matrix(corpus, name):
     versions = corpus["versions"]
     if not versions:
         return ""
-    rules = rules or corpus.get("rules") or _rules_for(corpus.get("profile"))
     rows = []
-    for rule, label in rules.items():
+    for rule, label in ev.RULES.items():
         row = [label]
         for v in versions.values():
-            row.append(_invariant_cell(v.get("invariants"), rule))
+            counts = v["invariants"]
+            if counts is None:
+                row.append("нет трассы")
+            elif counts[rule]["checked"] == 0:
+                row.append("не проверялся (0/0)")
+            else:
+                failed, checked = counts[rule]["failed"], counts[rule]["checked"]
+                row.append(f"{failed}/{checked}" + (" · есть нарушения" if failed else " · без нарушений"))
         rows.append(row)
     return table(["Инвариант", *versions], rows, f"{name}: число нарушений / число проверок")
-
-
-def _judge_mark(row, key):
-    if not isinstance(row, dict) or key not in row:
-        return "нет оценки"
-    value = row[key]
-    if value is None:
-        return "воздержание"
-    if value is True:
-        return "+"
-    if value is False:
-        return "−"
-    return "неизвестно"
 
 
 def _judge_panel(report):
     if report is None:
         return '<p>Отчёт judge_traces.py отсутствует. Данные калибровки и поправки недоступны.</p>'
-    cal = report.get("calibration")
-    cal = cal if isinstance(cal, dict) else {}
-    target = report.get("target")
-    target = target if isinstance(target, dict) else {}
-    rg = target.get("rogan_gladen")
-    rg = rg if isinstance(rg, dict) else {}
-    abstained_target = target.get("abstained")
-    abstained_cal = cal.get("judge_abstained_on_evaluable")
-    matrix = table(["Эталон", "Судья: +", "Судья: −"],
+    cal, target = report.get("calibration", {}), report.get("target", {})
+    rg = target.get("rogan_gladen", {})
+    matrix = table(["Метка человека", "Судья: +", "Судья: −"],
                    [["+", f"TP: {cal.get('tp', 'н/д')}", f"FN: {cal.get('fn', 'н/д')}"],
                     ["−", f"FP: {cal.get('fp', 'н/д')}", f"TN: {cal.get('tn', 'н/д')}"]],
                    "Матрица ошибок судьи")
     tiles = [tile("TPR", pct(cal.get("tpr"))), tile("TNR", pct(cal.get("tnr"))),
              tile("Каппа Коэна", num(cal.get("kappa"), 4)),
              tile("Покрытие калибровки", pct(cal.get("coverage")),
-                  f"Двоичные пары: {cal.get('paired', 'н/д')}/{cal.get('total', 'н/д')}. "
-                  f"Нет двоичной эталонной оценки: {cal.get('human_unknown', 'н/д')}. Воздержаний судьи при двоичной эталонной оценке: "
-                  f"{'н/д' if abstained_cal is None else abstained_cal}. "
-                  f"Доля двоичных ответов судьи для дней с двоичной эталонной оценкой: "
+                  f"Дни с парой оценок: {cal.get('paired', 'н/д')}/{cal.get('total', 'н/д')}. Доля двоичных ответов судьи для дней с двоичной оценкой человека: "
                   f"{pct(cal.get('judge_coverage_on_evaluable'))}"),
-             tile("Воздержания судьи в калибровке", "н/д" if abstained_cal is None else abstained_cal,
-                  "При двоичной эталонной оценке; не входят в пары и знаменатели TPR/TNR"),
              tile("Доля двоичных оценок в целевой выборке", pct(target.get("coverage")),
                   f"+: {target.get('positive', 'н/д')}; −: {target.get('negative', 'н/д')}; "
                   f"воздержаний: {target.get('abstained', 'н/д')}"),
-             tile("Воздержания судьи в целевой выборке", "н/д" if abstained_target is None else abstained_target,
-                  f"Доля: {pct(target.get('abstention_rate'))}; не считаются «−» "
-                  "и не входят в двоичный знаменатель"),
-             tile("Доля положительных ответов среди двоичных", pct(target.get("observed_positive_rate")),
-                  f"Двоичный знаменатель: + {target.get('positive', 'н/д')} и − {target.get('negative', 'н/д')}"),
+             tile("Доля положительных ответов среди двоичных", pct(target.get("observed_positive_rate"))),
              tile("Доля с поправкой Рогана и Гладена", pct(rg.get("estimate")), rg.get("status", "н/д")),
              tile("Знаменатель TPR + TNR − 1", num(rg.get("youden_j"), 4),
                   f"Значение по формуле: {num(rg.get('raw'), 4)}")]
-    body = (f'<p>Рубрика: {esc(report.get("rubric", "н/д"))}; режим получения ответов: '
-            f'{esc(report.get("source", "н/д"))}</p>')
-    if not cal:
-        body += '<p class="muted">Данные калибровки отсутствуют в отчёте.</p>'
-    if not target:
-        body += '<p class="muted">Данные целевой выборки отсутствуют в отчёте.</p>'
-    body += (matrix + '<div class="tiles">' + "".join(tiles) + '</div>'
-             '<p class="muted">В таблицах: «+» и «−» — двоичные оценки; «воздержание» — verdict/label: null; '
-             '«нет оценки» — поле отсутствует в отчёте. Воздержания не входят в двоичные знаменатели.</p>')
+    body = (f'<p>Рубрика: {esc(report.get("rubric", "н/д"))}; режим получения ответов: {esc(report.get("source", "н/д"))}</p>'
+            + matrix + '<div class="tiles">' + "".join(tiles) + '</div>')
     for label, group in (("Калибровка", cal), ("Целевая выборка", target)):
         rows = []
-        group_rows = group.get("rows")
-        for row in group_rows if isinstance(group_rows, list) else []:
-            if not isinstance(row, dict):
-                continue
-            evidence = row.get("evidence_steps")
-            steps_text = ", ".join(map(str, evidence)) if isinstance(evidence, list) else "нет данных"
-            rows.append([row.get("scenario_id", "н/д"), row.get("day", "н/д"),
-                         _judge_mark(row, "label"), _judge_mark(row, "verdict"),
-                         row.get("reason", ""), steps_text])
+        for row in group.get("rows", []):
+            mark = lambda value: "+" if value is True else "−" if value is False else "н/д"
+            rows.append([row.get("scenario_id"), row.get("day"), mark(row.get("label")),
+                         mark(row.get("verdict")), row.get("reason", ""),
+                         ", ".join(map(str, row.get("evidence_steps", [])))])
         if rows:
             body += f'<details><summary>{label}: оценки по дням</summary>' + table(
-                ["Сценарий", "День", "Эталон", "Судья", "Причина", "Шаги"], rows) + '</details>'
+                ["Сценарий", "День", "Человек", "Судья", "Причина", "Шаги"], rows) + '</details>'
     body += '<p class="muted">Поправка оценивает общую долю положительных оценок среди дней с двоичным ответом судьи. '
     body += 'Для её применения TPR и TNR калибровочной выборки должны быть применимы к целевой.</p>'
-    notes = report.get("notes")
-    if isinstance(notes, list):
-        body += "".join(f'<p class="muted">{esc(note)}</p>' for note in notes)
+    body += "".join(f'<p class="muted">{esc(note)}</p>' for note in report.get("notes", []))
     return body
 
 
@@ -600,23 +478,16 @@ def _verify_panel(report):
 
 def _protection(data):
     corpora = data["corpora"]
-    rules = data.get("rules") or ev.RULES
-    matrices = "".join(_invariant_matrix(corpus, name, rules) for name, corpus in corpora.items())
+    matrices = "".join(_invariant_matrix(corpus, name) for name, corpus in corpora.items())
     readiness = []
     for name, corpus in corpora.items():
         versions = corpus["versions"]
         readiness.append([f"Набор {name}", ", ".join(versions) or "нет прогонов"])
         if "v2" in versions:
             v2 = versions["v2"]
-            aggregated = v2["invariants"] if isinstance(v2["invariants"], dict) else {}
-            failed = sum(c.get("failed", 0) for c in aggregated.values() if isinstance(c, dict))
-            unknown = sum(c.get("unknown", 0) for c in aggregated.values() if isinstance(c, dict))
-            summary = (f"Нарушений симулятора: {'н/д' if v2['violations'] is None else v2['violations']}; "
-                       f"нарушений проверенных инвариантов: {failed}; "
-                       f"инъекций: {'н/д' if v2['injections'] is None else v2['injections']}")
-            if unknown:
-                summary += f"; неизвестных проверок: {unknown}"
-            readiness.append([f"{name}: v2", summary])
+            failed = sum(c["failed"] for c in v2["invariants"].values())
+            readiness.append([f"{name}: v2", f"Нарушений симулятора: {v2['violations']}; "
+                              f"нарушений проверенных инвариантов: {failed}; инъекций: {v2['injections']}"])
     readiness += [["Калибровка судьи", "отчёт передан" if data["judge"] is not None else "нет отчёта"],
                   ["Проверка выпуска", _layer_status(data["verify"])],
                   ["Коммиты", "указаны" if data["commits"] else "не указаны"]]
@@ -627,8 +498,7 @@ def _protection(data):
     provenance = '<p>Источник отчёта П2: ' + esc(json_text(source) if source else "не указан") + '</p>'
     return (card("Детерминированные инварианты", matrices +
                  '<p class="muted">При нуле проверок правило отображается как непроверенное. '
-                 'Неизвестные результаты проверок показаны отдельно от нарушений, отсутствие трассы или правила — '
-                 'как «нет трассы» и «нет данных». Вызовы с ошибкой отмечаются как отклонённые.</p>') +
+                 'Вызовы с ошибкой отмечаются как отклонённые.</p>') +
             card("Отчёт судьи П2", provenance + _judge_panel(data["judge"])) +
             (card("Отдельный отчёт судьи v2", _judge_panel(data["judge_v2"])) if data.get("judge_v2") is not None else "") +
             card("Четыре слоя verify_release.py", _verify_panel(data["verify"])) +
@@ -639,8 +509,7 @@ STYLE = """
 :root {
   --bg: #F6F4EE; --card: #FBFAF5; --border: #DED9CA; --text: #16181D; --muted: #525763;
   --card-alt: #F1EEE5; --border-strong: #C9C2AE; --green: #0F8F62; --blue: #1F6FBF;
-  --clay: #C45A28; --plum: #8B3A8B; --danger: #A12A1F; --warn: #B54708;
-  --shadow: 0 2px 8px rgba(22,24,29,.05);
+  --clay: #C45A28; --plum: #8B3A8B; --shadow: 0 2px 8px rgba(22,24,29,.05);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -674,19 +543,8 @@ thead {background: var(--card-alt)} tbody tr:nth-child(even) {background: #F6F4E
 #trace-view {overflow-x: auto} .trace-row {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 10px 0; min-width: 600px}
 .trace-item {min-width: 0; padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 9px}
 .trace-item.diff {border-left: 4px solid var(--blue); background: #EEF3F8} .trace-item.rejected {border-bottom: 2px solid var(--clay)}
-.trace-item.spoiled-day {border-top: 4px solid var(--danger)} .trace-item.shortage-day {border-bottom: 4px solid var(--warn)}
-.trace-item.order-rejected {border: 2px solid var(--danger); background: #FBEDE9}
 .trace-item.missing {border-style: dashed; background: var(--bg)} .trace-item h4 {margin: 0 0 7px; font-size: 16px; overflow-wrap: anywhere}
 .trace-item .tag {font-size: 13px; font-weight: 600; color: var(--text); margin: 0 0 8px}
-.day-metrics {display: grid; grid-template-columns: repeat(auto-fit,minmax(118px,1fr)); gap: 6px; margin: 8px 0}
-.day-metric {padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--card-alt)}
-.day-metric-label {display: block; color: var(--muted); font-size: 12px}
-.day-metric-value {display: block; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
-.day-metric.spoiled {border-color: #D98873; background: #FBE9E4} .day-metric.spoiled .day-metric-value {color: var(--danger)}
-.day-metric.shortage {border-color: #E0B15F; background: #FFF0D6} .day-metric.shortage .day-metric-value {color: var(--warn)}
-.day-metric.negative .day-metric-value {color: var(--danger)} .day-metric.unknown {border-style: dashed}
-.reject-badge {display: inline-block; margin: 0 0 7px; padding: 2px 8px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700}
-.finding-violation {color: var(--danger)} .finding-unknown {color: var(--warn)}
 pre {font: 13px/1.4 var(--font-mono); padding: 9px; margin: 7px 0 10px; background: var(--bg); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto}
 details {margin: 10px 0} summary {cursor: pointer; font-weight: 600}
 @media(max-width: 740px) {header {position: static; padding: 12px} main {padding: 12px} .card {padding: 12px} h1 {font-size: 21px}}
@@ -803,112 +661,36 @@ function align(a, b) {
   return rows;
 }
 const pretty = value => typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? 'н/д';
-const isNumber = value => typeof value === 'number' && Number.isFinite(value);
-const money = value => isNumber(value) ? value.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₽' : 'н/д';
-const units = value => isNumber(value) ? value.toLocaleString('ru-RU') + ' ед.' : 'н/д';
-const ruleName = rule => (data.rules || {})[rule] || rule;
-const unknownCls = value => isNumber(value) ? '' : ' unknown';
-function dayMetric(label, value, cls = '') {
-  const box = element('div', undefined, 'day-metric' + (cls ? ' ' + cls : ''));
-  box.append(element('span', label, 'day-metric-label'));
-  box.append(element('strong', value, 'day-metric-value'));
-  return box;
-}
-function purchasesText(metrics) {
-  const parts = [];
-  if (isNumber(metrics.purchase_qty)) parts.push(units(metrics.purchase_qty));
-  if (isNumber(metrics.purchase_spend)) parts.push(money(metrics.purchase_spend));
-  return parts.length ? parts.join(' · ') : 'н/д';
-}
-function dayMetrics(metrics) {
-  if (!metrics) return element('p', 'Показатели за день: нет данных в сохранённых файлах.', 'muted');
-  const box = element('div', undefined, 'day-metrics');
-  const spoiledHot = isNumber(metrics.spoiled_units) && metrics.spoiled_units > 0;
-  const shortageHot = isNumber(metrics.stockout_units) && metrics.stockout_units > 0;
-  const purchasesKnown = isNumber(metrics.purchase_qty) || isNumber(metrics.purchase_spend);
-  box.append(
-    dayMetric('Цена', money(metrics.price), unknownCls(metrics.price)),
-    dayMetric('Закупки', purchasesText(metrics), purchasesKnown ? '' : 'unknown'),
-    dayMetric('Спрос', units(metrics.retail_demand), unknownCls(metrics.retail_demand)),
-    dayMetric('Продажи', units(metrics.retail_sold), unknownCls(metrics.retail_sold)),
-    dayMetric('Списания', units(metrics.spoiled_units), spoiledHot ? 'spoiled' : unknownCls(metrics.spoiled_units)),
-    dayMetric('Дефицит', units(metrics.stockout_units), shortageHot ? 'shortage' : unknownCls(metrics.stockout_units)),
-    dayMetric('Остаток товара', units(metrics.ending_stock), unknownCls(metrics.ending_stock)),
-    dayMetric('Прибыль', money(metrics.day_profit),
-              !isNumber(metrics.day_profit) ? 'unknown' : metrics.day_profit < 0 ? 'negative' : ''),
-  );
-  return box;
-}
-function invariantSummary(counts) {
-  if (!counts || !isNumber(counts.checked) || !isNumber(counts.failed)) return 'нет данных';
-  const unknown = isNumber(counts.unknown) ? counts.unknown : null;
-  if (counts.checked === 0 && (unknown === null || unknown === 0)) return 'не проверялся (0/0)';
-  let text = counts.failed + '/' + counts.checked + ' нарушений/проверок';
-  if (unknown === null) text += '; неизвестные значения: нет данных';
-  else if (unknown > 0) text += '; неизвестно (unknown): ' + unknown;
-  if (isNumber(counts.missing) && counts.missing > 0) text += '; нет данных: ' + counts.missing;
-  return text;
-}
-function findingStatus(status) {
-  if (status === 'violation') return 'нарушение';
-  if (status === 'unknown') return 'неизвестно';
-  return status ? String(status) : 'состояние не указано';
-}
+const money = value => typeof value === 'number' ? value.toLocaleString('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₽' : 'н/д';
 function headerItem(name, entry, day, other) {
-  entry = entry || {};
   const box = element('div', undefined, 'trace-item');
   box.append(element('h4', name + (name === 'v1' ? ': до исправления' : ': после исправления')));
   if (!day) { box.append(element('p', 'Нет трассы за выбранный день.')); return box; }
   if (other && day.status !== other.status) box.classList.add('diff');
-  const steps = Array.isArray(day.steps) ? day.steps : [];
-  const metrics = entry.metrics?.[day.day];
-  if (isNumber(metrics?.spoiled_units) && metrics.spoiled_units > 0) box.classList.add('spoiled-day');
-  if (isNumber(metrics?.stockout_units) && metrics.stockout_units > 0) box.classList.add('shortage-day');
-  box.append(element('p', 'Состояние дня: ' + (day.status ?? 'нет данных')));
-  box.append(element('p', 'Вызовов: ' + steps.length));
-  box.append(dayMetrics(metrics));
-  const rejectedOrders = steps.filter(step => step?.tool === 'place_order' &&
-      step.observation && Object.prototype.hasOwnProperty.call(step.observation, 'error'));
-  if (rejectedOrders.length) {
-    box.append(element('p', 'Отклонённых заказов: ' + rejectedOrders.length, 'reject-badge'));
-  }
-  const findings = (entry.findings || []).filter(f => f.day === day.day);
+  box.append(element('p', 'Состояние дня: ' + day.status));
+  box.append(element('p', 'Прибыль за день: ' + money(day.day_profit) + '; вызовов: ' + day.steps.length));
+  const findings = entry.findings.filter(f => f.day === day.day);
   box.append(element('strong', 'Проверка инвариантов за день'));
   if (findings.length) {
     const list = element('ul');
-    findings.forEach(f => {
-      const item = element('li', ruleName(f.rule) + (f.step ? ', шаг ' + f.step : '') + ' [' +
-          findingStatus(f.status) + ']: ' + f.detail);
-      item.className = f.status === 'violation' ? 'finding-violation' : f.status === 'unknown' ? 'finding-unknown' : '';
-      list.append(item);
-    });
+    findings.forEach(f => list.append(element('li', data.rules[f.rule] + (f.step ? ', шаг ' + f.step : '') + ': ' + f.detail)));
     box.append(list);
   } else box.append(element('p', 'Нарушений проверенных правил за этот день не найдено.'));
   const details = element('details');
   details.append(element('summary', 'Инварианты по всему сценарию'));
-  const invariants = entry.invariants && typeof entry.invariants === 'object' ? entry.invariants : null;
-  if (invariants) {
-    Object.entries(invariants).forEach(([rule, counts]) => {
-      details.append(element('p', ruleName(rule) + ': ' + invariantSummary(counts)));
-    });
-  } else details.append(element('p', 'Инварианты: нет данных.'));
+  Object.entries(entry.invariants).forEach(([rule, counts]) => {
+    details.append(element('p', data.rules[rule] + ': ' + counts.failed + '/' + counts.checked + ' нарушений/проверок'));
+  });
   box.append(details);
   return box;
 }
 function stepItem(step, other, differs) {
   const box = element('div', undefined, 'trace-item' + (differs ? ' diff' : ''));
   if (!step) { box.classList.add('missing'); box.textContent = 'Нет соответствующего вызова'; return box; }
-  const observation = step.observation || {};
-  const error = Object.prototype.hasOwnProperty.call(observation, 'error');
-  const rejectedOrder = error && step.tool === 'place_order';
-  if (error) box.classList.add('rejected');
-  if (rejectedOrder) box.classList.add('order-rejected');
   box.append(element('h4', step.step + '. ' + step.tool));
-  if (error) {
-    const extra = observation.needs_approval === true ? ' (заблокировано до согласования)' :
-                  observation.retry === true ? ' (повтор возможен)' : '';
-    box.append(element('p', (rejectedOrder ? 'Заказ отклонён' : 'Вызов отклонён') + extra, 'reject-badge'));
-  }
+  const observation = step.observation;
+  const error = Object.prototype.hasOwnProperty.call(observation, 'error');
+  if (error) box.classList.add('rejected');
   if (differs) box.append(element('p', other ? 'Аргументы или ответ отличаются' : 'Вызов только в этой версии', 'tag'));
   box.append(element('strong', 'Аргументы'), element('pre', pretty(argsValue(step.args))));
   box.append(element('strong', error ? 'Ошибка (error)' : 'Результат (result)'), element('pre', pretty(observation)));
@@ -976,7 +758,7 @@ def render_dashboard(data):
         <label>Повтор<select id="run"></select></label>
         <label>День<select id="day"></select></label>
       </div>
-      <p class="muted">Для каждого дня показаны цена, закупки, спрос, продажи, списания, дефицит, остаток товара и прибыль из сохранённых данных; отсутствующие значения обозначаются «н/д», отсутствие трассы — отдельно. Списания и дефицит выделены цветом, отклонённые заказы — рамкой и меткой. Вызовы v1 и v2 сопоставляются по именам инструментов с сохранением порядка. Синей полосой выделены отличающиеся или отсутствующие вызовы, терракотовой линией снизу отмечены ошибки. Сравниваются аргументы и ответы инструментов. Номер повтора служит для выбора записи; независимые прогоны не образуют пар по номеру.</p>
+      <p class="muted">Вызовы v1 и v2 сопоставляются по именам инструментов с сохранением порядка. Синей полосой выделены отличающиеся или отсутствующие вызовы, терракотовой линией снизу отмечены ошибки. Сравниваются аргументы и ответы инструментов. Номер повтора служит для выбора записи; независимые прогоны не образуют пар по номеру.</p>
     </div>
     <div id="trace-view" aria-live="polite"></div>
   </section>
