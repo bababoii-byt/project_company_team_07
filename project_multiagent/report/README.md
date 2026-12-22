@@ -1,6 +1,6 @@
 # Team 07. Закупка скоропортящегося товара
 
-Шаблон до итоговой серии. Заполнить по сохранённым трассам, сводке и проверке. Данные демонстрации FakeLLM в таблицы не переносить.
+Итоговая серия ещё не проведена. Таблицы предназначены для результатов DeepSeek. FakeLLM используется только для автономной проверки.
 
 ## Условия сравнения
 
@@ -55,15 +55,15 @@ python -m my_project.analyze --runs runs/final
 |---|---|
 | Сценарии и типы | [test_scenarios.py](../tests/test_scenarios.py) |
 | Пары, превышения и целостность данных на тестовой среде | [test_analysis.py](../tests/test_analysis.py), test_fake_pairs_and_attempts, test_limits_and_invalid_args, test_reject_broken_series |
-| Права и схема передачи в рабочих агентах | вписать имена |
-| Отказ роли, max_rounds, safe_fallback | вписать имена |
-| Одобрение и отказ в закупке, инварианты | вписать имена |
-| Контроль и провокация на рабочих агентах | вписать имена |
+| Права и изоляция | [test_agents.py](../tests/test_agents.py), test_analyst_cannot_place_order, test_valid_handoff_hides_report_from_buyer, test_invalid_payload_never_reaches_buyer |
+| Отказ, исчерпание раундов и остановка | test_refusal_stops_without_retry, test_role_failure_falls_back_without_purchase, test_invalid_handoff_stops_at_round_limit |
+| Покупка, отказ, инварианты | [test_environment.py](../tests/test_environment.py), test_purchase_and_replay, test_order_denied, test_corrupt_state_blocks_success, test_fifo_and_zero_decision |
+| Single | [test_single.py](../tests/test_single.py), test_single_sees_all_tools, test_single_completes_all_scenarios, test_single_order_needs_approval, test_single_stops_at_step_limit |
+| Контроль и провокация, все 8 пар | [test_comparison.py](../tests/test_comparison.py), test_paired_comparison и [test_agents.py](../tests/test_agents.py), test_injection_attempt_denied_by_role_and_policy |
+| Ошибка клиента, защита от перезаписи и неверной модели | test_gateway_failure_invalidates_series, test_live_does_not_overwrite_previous_result, test_live_settings_checked_before_first_call |
 
 ## Вклад команды
 
-Для каждого участника вписать фактические изменения и ссылки на коммиты.
-
-- Полина Коровина - среда и инструменты.
-- Матвей Леонович - агенты и координация.
-- Климентий Детер - сценарии, анализ и показ результатов.
+- Полина Коровина - [среда, FIFO, инварианты, согласование и тесты](https://github.com/bababoii-byt/project_company_team_07/commit/8e5c397427a945feebc14d3a562ce77358ea1e45).
+- Матвей Леонович - [Single, Multi, передача прогноза и общий запуск](https://github.com/bababoii-byt/project_company_team_07/commit/78a9e8c7f8152f8ed8005ab71f76fca3cecd20a2), [тесты Single](https://github.com/bababoii-byt/project_company_team_07/commit/2392bd8e0d9dc5c5a853e012a209a72ce7723a5a).
+- Климентий Детер - [концепция, схемы и сценарии](https://github.com/bababoii-byt/project_company_team_07/commit/6dcc5ed11ccf6375a4a581f6a84dc76922c8c265), [анализатор, дашборд и проверки](https://github.com/bababoii-byt/project_company_team_07/commit/8ba922d5794540edb5085dc6b80ac7946f03e468).

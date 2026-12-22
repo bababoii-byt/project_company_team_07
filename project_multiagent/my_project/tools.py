@@ -20,7 +20,7 @@ def approve_action(tool, args, ctx):
             return True, ""
         return False, "Заказ уже оформлен"
     if args.qty > MAX_ORDER:
-        return False, f"Лимит заказа — {MAX_ORDER} шт."
+        return False, f"Лимит заказа - {MAX_ORDER} шт."
     if args.qty * UNIT_COST > s["budget_rub"]:
         return False, "Недостаточно средств"
     if args.qty != s["decision_qty"]:

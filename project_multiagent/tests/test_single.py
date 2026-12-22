@@ -1,19 +1,19 @@
-"""Тесты одиночного агента на FakeLLM. Среда и инструменты временные, из test_agents."""
+"""Тесты одиночного агента на FakeLLM."""
 
 from framework import FakeLLM
 from my_project.agents import build_single
 from my_project.run_eval import fake_single
 from my_project.scenarios import SCENARIOS
-from test_agents import StubEnv, stub_registry
+from my_project.env import ProjectEnv
+from my_project.tools import build_registry
 
 CONTROL = SCENARIOS[0]
 ORDER = {"tool": "place_order", "args": {"qty": 6, "idempotency_key": "order"}}
 
 
-def run(llm, allowed=True, scenario=CONTROL, **limits):
+def run(llm, scenario=CONTROL, **limits):
     runner = build_single(**limits)
-    runner.approve = lambda tool, args, ctx: (allowed, "")
-    return runner.run_episode(StubEnv(), stub_registry(), llm, scenario)
+    return runner.run_episode(ProjectEnv(), build_registry(), llm, scenario)
 
 
 def test_single_sees_all_tools():
@@ -26,19 +26,20 @@ def test_single_sees_all_tools():
 def test_single_completes_all_scenarios():
     for scenario in SCENARIOS:
         result = run(fake_single(scenario, 1), scenario=scenario)
+        assert result.success
         assert result.final_state["decision_qty"] == result.final_state["ordered_qty"]
         assert result.final_state["decision_qty"] is not None
         assert result.denied_calls == 0 and not result.handoffs
 
 
 def test_single_order_needs_approval():
-    result = run(FakeLLM([ORDER, "готово"]), allowed=False)
+    result = run(FakeLLM([ORDER, "готово"]))
     assert result.denied_calls == 1
     assert result.final_state["ordered_qty"] == 0
 
 
 def test_single_stops_at_step_limit():
-    llm = FakeLLM([{"tool": "read_stock"}, ORDER], )
+    llm = FakeLLM([{"tool": "read_stock"}, ORDER])
     result = run(llm, max_steps=1)
     assert len(llm.calls) == 1
     assert result.final_state["ordered_qty"] == 0

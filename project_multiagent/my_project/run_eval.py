@@ -1,4 +1,4 @@
-"""Запуск сравнения после заполнения заготовки."""
+"""Парное сравнение Single и Multi на FakeLLM или DeepSeek."""
 
 import argparse
 import json
@@ -51,19 +51,56 @@ def fake_single(scenario, run_index):
     return FakeLLM([{"tools": reads}, *_purchase(qty)])
 
 
+class LiveClient:
+    def __init__(self, model):
+        self.model = model
+        self.failure = None
+
+    def chat(self, messages, **kwargs):
+        try:
+            return self.model.chat(messages, **kwargs)
+        except Exception as exc:
+            self.failure = type(exc).__name__
+            raise
+
+    def check(self):
+        if self.failure:
+            raise RuntimeError(f"Сбой вызова модели ({self.failure}). Серия недействительна, повторите её целиком.")
+
+
 def run(out, k=2, *, live=False):
+    out = Path(out)
+    if not live and out.name == "final":
+        raise RuntimeError("Для FakeLLM используйте отдельный каталог, например runs/debug")
+    if live and any((out / name).exists() for name in (
+        "eval_summary.json", "single/traces.jsonl", "multi/traces.jsonl"
+    )):
+        raise RuntimeError("Серия уже существует. Выберите новый каталог для сохранения результатов.")
     if live:
+        if k != 2:
+            raise RuntimeError("Для итоговой серии требуется k=2")
         model = load_gateway_llm()
+        if model.cfg.extra_body.get("model", model.cfg.model) != "deepseek-flash" or model.cache:
+            raise RuntimeError("Нужна модель deepseek-flash с отключённым кэшем")
+
+        client = LiveClient(model)
 
         def live_factory(scenario, run_index):
-            return model
+            client.check()
+            return client
 
         multi_factory = single_factory = live_factory
     else:
         multi_factory, single_factory = fake_multi, fake_single
-    return run_comparison(ProjectEnv, build_registry, SCENARIOS, ProjectOrchestrator(approve=approve_action),
-                          build_single(), multi_factory, single_factory, out, k,
-                          provenance="deepseek" if live else "fakellm")
+    summary = run_comparison(
+        ProjectEnv, build_registry, SCENARIOS, ProjectOrchestrator(approve=approve_action),
+        build_single(), multi_factory, single_factory, out, k,
+        provenance="deepseek" if live else "fakellm",
+    )
+    if live and client.failure:
+        (out / "eval_summary.json").rename(out / "incomplete_summary.json")
+        client.check()
+    return summary
 
 
 def run_live(out):
@@ -78,8 +115,6 @@ def main():
                         help="число повторов на сценарий в каждом режиме (по умолчанию: 2; для итоговой проверки: 2)")
     parser.add_argument("--live", action="store_true", help="запустить сравнение с моделью вместо FakeLLM")
     args = parser.parse_args()
-    if not SCENARIOS:
-        parser.error("заполните my_project/scenarios.py и остальные места TODO")
     if args.k < 2:
         parser.error("для запуска нужны не менее двух повторов; для итоговой проверки задайте --k 2")
     try:
