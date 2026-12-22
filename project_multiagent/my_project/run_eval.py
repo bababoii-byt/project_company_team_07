@@ -70,10 +70,10 @@ class LiveClient:
 
 def run(out, k=2, *, live=False):
     out = Path(out)
-    if not live and out.name == "final":
+    if not live and out.name in {"final", "final_rag"}:
         raise RuntimeError("Для FakeLLM используйте отдельный каталог, например runs/debug")
     if live and any((out / name).exists() for name in (
-        "eval_summary.json", "single/traces.jsonl", "multi/traces.jsonl"
+        "eval_summary.json", "single/traces.jsonl", "multi/traces.jsonl", "judge.jsonl"
     )):
         raise RuntimeError("Серия уже существует. Выберите новый каталог для сохранения результатов.")
     if live:

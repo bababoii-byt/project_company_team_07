@@ -21,11 +21,17 @@ python tools/verify_project.py --runs runs/debug --skip-freeze-check
 
 Откройте `runs/debug/dashboard.html`. FakeLLM работает по сценарию и проверяет интеграцию. Вывод о преимуществе архитектуры делаем только по серии с моделью.
 
+## RAG и дополнительная оценка
+
+В `read_report` оба режима получают до двух регламентов из `my_project/regulations.json`. Поиск использует только текст сводки. Для проверки откройте шаг чтения сводки в контрольном и провокационном эпизодах. В Multi закупщик не видит эту сводку.
+
+Первая опубликованная серия без RAG хранится отдельно в runs/final. До повторного запуска report/FREEZE_REF, отчёт и проверка относятся к ней.
+
 ## Фиксация версии
 
 ```bash
 git status --short
-git check-ignore .env runs/final/eval_summary.json
+git check-ignore .env runs/final_rag/eval_summary.json
 git rev-parse HEAD > report/FREEZE_REF
 ```
 
@@ -44,14 +50,22 @@ python tools/verify_project.py --runs runs/debug --freeze-ref "$FREEZE_REF"
 
 ```bash
 export PYTHONPATH="$(cd .. && pwd)${PYTHONPATH:+:$PYTHONPATH}"
-python -m my_project.run_eval --live --out runs/final --k 2
+python -m my_project.run_eval --live --out runs/final_rag --k 2
 ```
 
 При ошибке вызова клиента серия останавливается. Если сбой произошёл в последнем эпизоде, сводка помечается как incomplete_summary.json. Сохраните данные неудачной серии отдельно, укажите причину в отчёте и повторите все 16 эпизодов на той же версии. Не заменяйте отдельные ответы. Для повторного запуска нужен свободный каталог.
 
+## Оценка сохранённых действий
+
+Только после успешного сравнения запустите судью. Это ещё 16 сетевых запросов. Файл `judge.jsonl` содержит выводы, доказательства и расход токенов. Судья не видит итоговый балл. Ошибки разбора учитываются отдельно. При сетевом сбое сохраните частичный файл отдельно перед повторной оценкой. Повторять закупки из-за ошибки судьи не требуется.
+
+```bash
+python -m my_project.judge --live --runs runs/final_rag
+```
+
 ## Проверка и показ без сети
 
 ```bash
-python tools/verify_project.py --runs runs/final --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
-python -m my_project.analyze --runs runs/final
+python tools/verify_project.py --runs runs/final_rag --freeze-ref "$(cat report/FREEZE_REF)" --json > report/verify_project.json
+python -m my_project.analyze --runs runs/final_rag
 ```

@@ -3,11 +3,11 @@
   "layers": {
     "syntax": {
       "ok": true,
-      "files": 24,
+      "files": 27,
       "problem_files": []
     },
     "pytest": {
-      "tests": 83,
+      "tests": 91,
       "errors": 0,
       "failures": 0,
       "skipped": 0,
@@ -17,7 +17,7 @@
     },
     "test_integrity": {
       "ok": true,
-      "tests": 61,
+      "tests": 65,
       "problems": []
     },
     "architecture_and_freeze": {

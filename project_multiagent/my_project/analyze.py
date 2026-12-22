@@ -1,5 +1,6 @@
 import argparse
 import json
+from hashlib import sha256
 from pathlib import Path
 from statistics import mean
 
@@ -78,13 +79,44 @@ def analyze(folder):
     return dict(summary=summary, scenarios=scenarios, pairs=pairs)
 
 
+def trace_id(row):
+    raw = json.dumps(row["steps"], sort_keys=True, ensure_ascii=False)
+    return sha256(raw.encode()).hexdigest()
+
+
+def attach_reviews(folder, data):
+    path = folder / "judge.jsonl"
+    if not path.exists():
+        return
+    rows = {(p["scenario_id"], p["run_index"], mode): p[mode]
+            for p in data["pairs"] for mode in ("single", "multi")}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        review = json.loads(line)
+        key = review["scenario_id"], review["run_index"], review["mode"]
+        if key not in rows:
+            raise ValueError(f"Лишняя или повторная оценка судьи {key}")
+        row = rows.pop(key)
+        if review["trace_id"] != trace_id(row):
+            raise ValueError(f"Оценка относится к другой трассе {key}")
+        row["review"] = review
+    if rows:
+        raise ValueError("Неполная оценка судьи")
+    data["reviews"] = {}
+    for mode in ("single", "multi"):
+        reviews = [p[mode]["review"] for p in data["pairs"]]
+        counts = {v: sum(r["verdict"] == v for r in reviews) for v in ("pass", "fail", "unknown", "invalid")}
+        data["reviews"][mode] = dict(**counts, calls=sum(r["calls"] for r in reviews),
+                                     weighted_tokens=sum(r["weighted_tokens"] for r in reviews))
+
+
 def build(folder):
     data = analyze(folder)
+    attach_reviews(folder, data)
     template = Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
     target = folder / "dashboard.html"
     target.write_text(template.replace("__DATA__", payload), encoding="utf-8")
-    stats = {k: data[k] for k in ("summary", "scenarios")}
+    stats = {k: v for k, v in data.items() if k != "pairs"}
     (folder / "analysis.json").write_text(
         json.dumps(stats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return target

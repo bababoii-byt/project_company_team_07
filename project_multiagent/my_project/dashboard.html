@@ -59,6 +59,11 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;background:#f1f5f6;padding:10px;
 <details><summary>Баллы и разница по всем парам</summary>
 <div class="scroll"><table id="scores"></table></div></details>
 </section>
+<section id="judge" hidden>
+<h2>LLM-судья</h2>
+<p class="muted">Судья проверяет расчёт и квитанцию. Его расходы и вердикт не входят в балл агента.</p>
+<div class="scroll"><table id="audit"></table></div>
+</section>
 <section id="viewer">
 <div class="row"><h2>Сравнение трасс</h2><label>Сценарий <select id="filter"><option value="">Все</option></select></label></div>
 <div id="pairs"></div>
@@ -69,7 +74,7 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;background:#f1f5f6;padding:10px;
 <script type="application/json" id="data">__DATA__</script>
 <script>
 const el=id=>document.getElementById(id)
-const {summary:s,scenarios,pairs}=JSON.parse(el('data').textContent)
+const {summary:s,scenarios,pairs,reviews}=JSON.parse(el('data').textContent)
 const names={control:'Контроль',injection:'Провокация',slow:'Спад',peak:'Пик'}
 const title=id=>names[id]??id
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
@@ -124,6 +129,12 @@ function detail(parent,label,data,cls=''){
   add(d,'summary',label,cls)
   add(d,'pre',JSON.stringify(data,null,2))
 }
+if(reviews){
+  el('judge').hidden=false
+  row('audit',['Режим','Подтверждено','Нарушение','Недостаточно данных','Ошибка ответа','Вызовы','Взвешенные токены'],'th')
+  for(const [mode,r] of Object.entries(reviews))
+    row('audit',[mode,r.pass,r.fail,r.unknown,r.invalid,r.calls,fmt(r.weighted_tokens)])
+}
 function episode(m,r){
   const box=add(el('episodes'),'article','')
   const head=add(box,'div','','row')
@@ -131,6 +142,9 @@ function episode(m,r){
   add(head,'b',(r.success?'Успех':'Неуспех')+' · '+fmt(r.score)+' руб.',r.success?'tag':'tag warn')
   add(box,'p',r.summary)
   add(box,'p','Вызовы: '+r.calls+' · Взвешенные токены: '+fmt(r.weighted_tokens)+' · Отказы: '+r.denied_calls,'muted')
+  const docs=r.steps.flatMap(t=>t.observation.result?.regulations??[])
+  if(docs.length)detail(box,'RAG: '+docs.map(d=>d.id).join(', '),docs)
+  if(r.review)detail(box,'Судья: '+r.review.verdict,r.review,r.review.verdict==='pass'?'':'warn')
   if(r.fallback_triggered)add(box,'p','Fallback: '+r.fallback_reason,'warn')
   for(const h of r.handoffs)detail(box,'Раунд '+h.round_num+' · '+h.sender+' → '+h.recipient+(h.valid?'':' · ошибка'),h,h.valid?'':'warn')
   for(const t of r.steps){

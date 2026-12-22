@@ -96,7 +96,8 @@ def test_reads_and_incoming_stock():
     for step in row["steps"][:3]:
         assert step["state_before"] == step["state_after"] == initial
     report, stock, limits = [step["observation"]["result"] for step in row["steps"][:3]]
-    assert report == {"report": initial["report"]}
+    assert report["report"] == initial["report"]
+    assert [doc["id"] for doc in report["regulations"]] == ["forecast"]
     assert stock == initial["stock"]
     assert limits == dict(budget_rub=1200, unit_cost=100, max_order=12, sale_price=150,
                           residual_value=50, spoilage_cost=60, shortage_cost=40)
