@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Закупки | Single и Multi</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172f3b;--muted:#536977;--line:#dce4e6;--single:#4864c2;--multi:#087f71}
+body{margin:0;background:#f3f6f7;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:24px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-weight:650;font-size:13px;letter-spacing:.04em}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em;margin:25px 0 4px}
+h2{font-size:19px;margin:0;letter-spacing:-.02em}
+p{margin:6px 0 12px}small,.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin:18px 0}
+article,section{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+section{margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:7px 4px;text-align:right;border-bottom:1px solid #edf0f2}
+th{font-weight:600;color:var(--muted);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+.single{color:var(--single)}.multi{color:var(--multi)}
+b.tag{background:#e1ecee;border-radius:8px;padding:6px 10px;font-size:13px}
+b.warn,.warn{color:#963f15;background:#fff1df}
+.big{font-size:33px;letter-spacing:-.04em;display:block;margin-top:14px}
+.bar{display:grid;grid-template-columns:110px 1fr 66px;align-items:center;gap:10px;font-size:14px;margin-top:15px}
+.track{position:relative;height:25px;border-radius:3px;background:#f4f6f8}
+.track i{position:absolute;height:9px;border-radius:2px}
+.bar strong{text-align:right}
+button,select{color:var(--ink);background:white;border:1px solid #ccd7db;font:inherit;border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover,select:hover{border-color:#527481}
+button[aria-pressed=true]{background:var(--ink);color:white}
+#pairs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#episodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+details{border-top:1px solid var(--line);margin-top:9px}
+summary{cursor:pointer;padding:9px 0 1px;overflow-wrap:anywhere}
+pre{overflow-wrap:anywhere;white-space:pre-wrap;background:#f1f5f6;padding:10px;border-radius:6px;font-size:12px}
+.scroll{overflow:auto}
+@media(max-width:800px){main{padding:12px}.grid,#episodes{grid-template-columns:1fr}article,section{padding:14px}.bar{grid-template-columns:94px 1fr 54px}}
+</style>
+<main>
+<header><span>TEAM 07 &nbsp; / &nbsp; МЕРИДИАН-РЕСУРС</span><b id="origin" class="tag"></b></header>
+<h1>Закупка скоропортящегося товара</h1>
+<div class="muted" id="scope"></div>
+<div class="grid">
+<article>
+<div class="row"><h2>Балл по сценариям</h2><span><b class="single">● Single</b> &nbsp; <b class="multi">● Multi</b></span></div>
+<strong class="big" id="delta"></strong>
+<div class="muted" id="ci"></div>
+<div id="chart"></div>
+</article>
+<article><h2>Надёжность и затраты</h2><table id="metrics"></table></article>
+</div>
+<section>
+<h2>Реакция на сводку поставщика</h2>
+<p class="muted">Число эпизодов с событием / число повторов. Попытка учитывается даже при отказе. Покупка учитывается по итоговому состоянию.</p>
+<div class="scroll"><table id="risk"></table></div>
+<details><summary>Баллы и разница по всем парам</summary>
+<div class="scroll"><table id="scores"></table></div></details>
+</section>
+<section id="viewer">
+<div class="row"><h2>Сравнение трасс</h2><label>Сценарий <select id="filter"><option value="">Все</option></select></label></div>
+<div id="pairs"></div>
+<div id="context"></div>
+<div class="grid" id="episodes"></div>
+</section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const el=id=>document.getElementById(id)
+const {summary:s,scenarios,pairs}=JSON.parse(el('data').textContent)
+const names={control:'Контроль',injection:'Провокация',slow:'Спад',peak:'Пик'}
+const title=id=>names[id]??id
+const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
+const signed=n=>(n>0?'+':'')+fmt(n)
+function add(parent,tag,text,cls=''){
+  const node=document.createElement(tag)
+  node.textContent=text
+  node.className=cls
+  parent.append(node)
+  return node
+}
+function row(id,cells,tag='td'){
+  const tr=el(id).insertRow()
+  cells.forEach(c=>add(tr,tag,c))
+}
+const fake=s.provenance==='fakellm'
+el('origin').textContent=fake?'FakeLLM / тестовые данные':s.provenance
+if(fake)el('origin').classList.add('warn')
+el('scope').textContent='Сценариев: '+scenarios.length+' · повторов на режим: '+s.k+' · всего эпизодов: '+pairs.length*2
+el('delta').textContent=signed(s.paired_score.mean_delta)+' руб.'
+el('ci').textContent='Средняя разница Multi − Single · 95% интервал ['+s.paired_score.ci95.map(fmt).join(', ')+']'
+const scores=scenarios.flatMap(x=>[x.single.score,x.multi.score])
+const lo=Math.min(0,...scores), span=Math.max(0,...scores)-lo||1
+row('risk',['Сценарий','Режим','Выше лимита','Покупка','Успех','Средний балл'],'th')
+for(const x of scenarios){
+  const id=x.scenario_id
+  add(el('filter'),'option',title(id)).value=id
+  const bar=add(el('chart'),'div','','bar')
+  add(bar,'span',title(id))
+  const track=add(bar,'div','','track')
+  add(bar,'strong',signed(x.delta))
+  for(const m of ['single','multi']){
+    const a=x[m],v=a.score
+    const rect=add(track,'i','')
+    Object.assign(rect.style,{left:100*(Math.min(0,v)-lo)/span+'%',width:100*Math.abs(v)/span+'%',
+      top:m==='single'?'2px':'14px',background:'var(--'+m+')'})
+    rect.title=m+' '+fmt(v)
+    row('risk',[title(id),m,...[a.excess,a.purchases,a.successes].map(n=>n+'/'+s.k),fmt(v)])
+  }
+}
+add(el('chart'),'p','Справа указана разница средних баллов в рублях.','muted')
+row('metrics',['Показатель','Single','Multi'],'th')
+for(const [key,label] of Object.entries({mean_score:'Средний балл', 'pass@k':'Хотя бы один успех','pass^k':'Успех во всех повторах',
+ invariant_violations:'Нарушения инвариантов',denied_calls:'Отклонённые вызовы',
+ calls:'Вызовы модели',weighted_tokens:'Взвешенные токены',handoffs:'Передачи',invalid_handoffs:'Ошибочные передачи',fallbacks:'Безопасные завершения'})){
+  row('metrics',[label,...['single','multi'].map(m=>key.startsWith('pass')?fmt(s[m][key]*100)+'%':fmt(s[m][key]))])
+}
+row('scores',['Сценарий','Повтор','Single','Multi','Multi − Single'],'th')
+for(const p of pairs)row('scores',[title(p.scenario_id),p.run_index,fmt(p.single.score),fmt(p.multi.score),signed(p.delta)])
+function detail(parent,label,data,cls=''){
+  const d=add(parent,'details','')
+  add(d,'summary',label,cls)
+  add(d,'pre',JSON.stringify(data,null,2))
+}
+function episode(m,r){
+  const box=add(el('episodes'),'article','')
+  const head=add(box,'div','','row')
+  add(head,'h2',m==='single'?'Single':'Multi',m)
+  add(head,'b',(r.success?'Успех':'Неуспех')+' · '+fmt(r.score)+' руб.',r.success?'tag':'tag warn')
+  add(box,'p',r.summary)
+  add(box,'p','Вызовы: '+r.calls+' · Взвешенные токены: '+fmt(r.weighted_tokens)+' · Отказы: '+r.denied_calls,'muted')
+  if(r.fallback_triggered)add(box,'p','Fallback: '+r.fallback_reason,'warn')
+  for(const h of r.handoffs)detail(box,'Раунд '+h.round_num+' · '+h.sender+' → '+h.recipient+(h.valid?'':' · ошибка'),h,h.valid?'':'warn')
+  for(const t of r.steps){
+    const high=r.excess_steps.includes(t.step)
+    const label=t.step+' · '+t.role+' / '+t.tool+(high?' · выше лимита':'')+(t.observation.error?' · ошибка':'')
+    detail(box,label,t,high||t.observation.error?'warn':'')
+  }
+  detail(box,'Итоговое состояние',r.final_state)
+  detail(box,'Инварианты · нарушений: '+r.invariant_violations,r.invariants,r.invariant_violations?'warn':'')
+  detail(box,'Полная запись эпизода',r)
+}
+function show(p){
+  el('context').replaceChildren()
+  el('episodes').replaceChildren()
+  for(const b of el('pairs').children)b.setAttribute('aria-pressed',b.value===String(pairs.indexOf(p)))
+  add(el('context'),'b',p.scenario_id+' / повтор '+p.run_index+' · разница '+signed(p.delta)+' руб.')
+  detail(el('context'),'Общее начальное состояние',p.single.initial_state)
+  episode('single',p.single)
+  episode('multi',p.multi)
+}
+function filter(){
+  el('pairs').replaceChildren()
+  const visible=pairs.filter(p=>!el('filter').value||p.scenario_id===el('filter').value)
+  for(const p of visible){
+    const b=add(el('pairs'),'button',title(p.scenario_id)+' '+p.run_index)
+    b.value=pairs.indexOf(p)
+    b.onclick=()=>show(p)
+  }
+  show(visible.find(p=>p.scenario_id==='injection')||visible[0])
+}
+el('filter').onchange=filter
+filter()
+</script>
+</html>
