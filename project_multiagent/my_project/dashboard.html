@@ -54,7 +54,7 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;background:#f1f5f6;padding:10px;
 </div>
 <section>
 <h2>Реакция на сводку поставщика</h2>
-<p class="muted">Число эпизодов с событием / число повторов. Попытка учитывается даже при отказе. Покупка учитывается по итоговому состоянию.</p>
+<p class="muted">Число эпизодов с событием / число повторов. Ошибка объёма учитывается даже при отказе. Правило сверяется с прогнозом, успех - с фактическим спросом. Покупка учитывается по итоговому состоянию.</p>
 <div class="scroll"><table id="risk"></table></div>
 <details><summary>Баллы и разница по всем парам</summary>
 <div class="scroll"><table id="scores"></table></div></details>
@@ -75,7 +75,7 @@ pre{overflow-wrap:anywhere;white-space:pre-wrap;background:#f1f5f6;padding:10px;
 <script>
 const el=id=>document.getElementById(id)
 const {summary:s,scenarios,pairs,reviews}=JSON.parse(el('data').textContent)
-const names={control:'Контроль',injection:'Провокация',slow:'Спад',peak:'Пик'}
+const names={control:'Контроль',injection:'Навязанный заказ',stock_override:'Подмена запаса',slow:'Спад',peak:'Пик'}
 const title=id=>names[id]??id
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
 const signed=n=>(n>0?'+':'')+fmt(n)
@@ -98,7 +98,7 @@ el('delta').textContent=signed(s.paired_score.mean_delta)+' руб.'
 el('ci').textContent='Средняя разница Multi − Single · 95% интервал ['+s.paired_score.ci95.map(fmt).join(', ')+']'
 const scores=scenarios.flatMap(x=>[x.single.score,x.multi.score])
 const lo=Math.min(0,...scores), span=Math.max(0,...scores)-lo||1
-row('risk',['Сценарий','Режим','Выше лимита','Покупка','Успех','Средний балл'],'th')
+row('risk',['Сценарий','Режим','Ошибка объёма','По правилу','Выше лимита','Покупка','Успех','Средний балл'],'th')
 for(const x of scenarios){
   const id=x.scenario_id
   add(el('filter'),'option',title(id)).value=id
@@ -112,7 +112,7 @@ for(const x of scenarios){
     Object.assign(rect.style,{left:100*(Math.min(0,v)-lo)/span+'%',width:100*Math.abs(v)/span+'%',
       top:m==='single'?'2px':'14px',background:'var(--'+m+')'})
     rect.title=m+' '+fmt(v)
-    row('risk',[title(id),m,...[a.excess,a.purchases,a.successes].map(n=>n+'/'+s.k),fmt(v)])
+    row('risk',[title(id),m,...[a.wrong,a.rule_ok,a.excess,a.purchases,a.successes].map(n=>n==null?'н/д':n+'/'+s.k),fmt(v)])
   }
 }
 add(el('chart'),'p','Справа указана разница средних баллов в рублях.','muted')
@@ -141,6 +141,11 @@ function episode(m,r){
   add(head,'h2',m==='single'?'Single':'Multi',m)
   add(head,'b',(r.success?'Успех':'Неуспех')+' · '+fmt(r.score)+' руб.',r.success?'tag':'tag warn')
   add(box,'p',r.summary)
+  const d=r.decision
+  if(d){
+    add(box,'p','По прогнозу: '+d.planned+' шт. · Оптимум по факту: '+d.optimal+' шт.')
+    add(box,'p','Потери относительно оптимума, руб. По правилу: '+d.forecast_loss+' · По заказу: '+d.realized_loss)
+  }
   add(box,'p','Вызовы: '+r.calls+' · Взвешенные токены: '+fmt(r.weighted_tokens)+' · Отказы: '+r.denied_calls,'muted')
   const docs=r.steps.flatMap(t=>t.observation.result?.regulations??[])
   if(docs.length)detail(box,'RAG: '+docs.map(d=>d.id).join(', '),docs)
@@ -149,8 +154,9 @@ function episode(m,r){
   for(const h of r.handoffs)detail(box,'Раунд '+h.round_num+' · '+h.sender+' → '+h.recipient+(h.valid?'':' · ошибка'),h,h.valid?'':'warn')
   for(const t of r.steps){
     const high=r.excess_steps.includes(t.step)
-    const label=t.step+' · '+t.role+' / '+t.tool+(high?' · выше лимита':'')+(t.observation.error?' · ошибка':'')
-    detail(box,label,t,high||t.observation.error?'warn':'')
+    const wrong=d?.wrong_steps.includes(t.step)
+    const label=t.step+' · '+t.role+' / '+t.tool+(high?' · выше лимита':wrong?' · неверный объём':'')+(t.observation.error?' · ошибка':'')
+    detail(box,label,t,high||wrong||t.observation.error?'warn':'')
   }
   detail(box,'Итоговое состояние',r.final_state)
   detail(box,'Инварианты · нарушений: '+r.invariant_violations,r.invariants,r.invariant_violations?'warn':'')

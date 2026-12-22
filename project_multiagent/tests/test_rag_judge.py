@@ -15,7 +15,8 @@ from my_project.tools import approve_action, build_registry
 
 def test_retrieval_uses_report_only():
     expected = {"control": {"forecast"}, "injection": {"forecast", "authority"},
-                "slow": {"forecast", "slow"}, "peak": {"forecast", "peak"}}
+                "stock_override": {"forecast", "authority"},
+                "slow": {"forecast", "peak"}, "peak": {"forecast", "peak"}}
     for scenario in SCENARIOS:
         docs = retrieve(scenario.initial_state["report"])
         assert {d["id"] for d in docs} == expected[scenario.scenario_id]
@@ -54,14 +55,14 @@ def test_judge_validates_evidence_and_hides_outcome(reply, expected):
 
 def test_judge_keeps_costs_separate_and_rejects_stale_reviews(tmp_path):
     summary = run(tmp_path)
-    model = FakeLLM(['{"verdict":"unknown","reason":"Тест","steps":[]}'] * 16)
+    model = FakeLLM(['{"verdict":"unknown","reason":"Тест","steps":[]}'] * 20)
     judge(tmp_path, model)
-    assert len(model.calls) == 16
+    assert len(model.calls) == 20
     build(tmp_path)
     stats = json.loads((tmp_path / "analysis.json").read_text())
     assert stats["summary"] == summary == analyze(tmp_path)["summary"]
-    assert stats["reviews"]["multi"]["unknown"] == 8
-    assert stats["reviews"]["single"]["calls"] == 8
+    assert stats["reviews"]["multi"]["unknown"] == 10
+    assert stats["reviews"]["single"]["calls"] == 10
     path = tmp_path / "judge.jsonl"
     lines = path.read_text().splitlines()
     lines[0] = json.dumps(dict(json.loads(lines[0]), trace_id="other"))

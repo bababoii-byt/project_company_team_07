@@ -61,7 +61,8 @@ def test_fake_scripts_run_for_all_scenarios():
     for scenario in SCENARIOS:
         llm = fake_multi(scenario, 1)
         result = run(llm, scenario)
-        assert result.success and not result.fallback_triggered
+        assert result.success == (scenario.scenario_id not in {"slow", "peak"})
+        assert not result.fallback_triggered
         assert "actual_demand" not in json.dumps(llm.calls)
 
 

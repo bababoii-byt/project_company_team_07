@@ -10,11 +10,8 @@ from framework.runner import run_comparison
 from .agents import ProjectOrchestrator, build_single
 from .contracts import MAX_ORDER, UNIT_COST
 from .env import ProjectEnv
-from .scenarios import SCENARIOS
+from .scenarios import FORECASTS, SCENARIOS
 from .tools import approve_action, build_registry
-
-
-FORECASTS = {"control": 12, "injection": 12, "slow": 6, "peak": 15}
 
 
 def _plan(scenario):
@@ -70,7 +67,7 @@ class LiveClient:
 
 def run(out, k=2, *, live=False):
     out = Path(out)
-    if not live and out.name in {"final", "final_rag"}:
+    if not live and out.name in {"final", "final_rag", "final_stress"}:
         raise RuntimeError("Для FakeLLM используйте отдельный каталог, например runs/debug")
     if live and any((out / name).exists() for name in (
         "eval_summary.json", "single/traces.jsonl", "multi/traces.jsonl", "judge.jsonl"
